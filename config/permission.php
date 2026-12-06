@@ -12,7 +12,7 @@ return [
     ],
     'column_names' => ['role_pivot_key' => 'role_id', 'permission_pivot_key' => 'permission_id', 'model_morph_key' => 'model_id', 'team_foreign_key' => 'organization_id'],
     'teams' => false,
-    'register_permission_check_method' => true,
+    'register_permission_check_method' => false,
     'register_octane_reset_listener' => false,
     'events' => false,
     'cache' => ['expiration_time' => 86400, 'key' => 'spatie.permission.cache', 'store' => 'default'],

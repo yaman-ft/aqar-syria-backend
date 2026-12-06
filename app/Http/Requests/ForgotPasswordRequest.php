@@ -2,17 +2,10 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Foundation\Http\FormRequest;
-
-class ForgotPasswordRequest extends FormRequest
+class ForgotPasswordRequest extends EmailRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     public function rules(): array
     {
-        return ['email' => ['required', 'email']];
+        return ['email' => ['required', 'email', 'max:255']];
     }
 }
