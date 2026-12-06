@@ -2,25 +2,27 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Enums\AuthorizationRole;
+use App\Models\User;
+use Closure;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
-class RegisterRequest extends FormRequest
+class RegisterRequest extends EmailRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     public function rules(): array
     {
         return [
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email:rfc', 'max:255', 'unique:users,email'],
+            'email' => ['bail', 'required', 'email:rfc', 'max:255', function (string $attribute, string $value, Closure $fail): void {
+                if (User::withTrashed()->emailMatches($value)->exists()) {
+                    $fail('validation.unique')->translate();
+                }
+            }],
             'phone' => ['nullable', 'string', 'max:32'],
             'password' => ['required', 'confirmed', Password::defaults()],
-            'account_type' => ['required', 'in:seeker,owner'],
+            'account_type' => ['required', Rule::in(array_keys(AuthorizationRole::registrationMap()))],
         ];
     }
 }

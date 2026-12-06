@@ -1,0 +1,42 @@
+# AqarSyriaNL project context
+
+AqarSyriaNL is a Syrian real estate marketplace with a responsive Arabic RTL web interface. Delivery is scoped to two months and a $2500 budget for one developer experienced in Angular and basic Laravel CRUD. Prioritize P0 in a conventional Laravel modular monolith. Future features require explicit approval.
+
+## Technology and repository baseline
+
+- The existing REST backend uses Laravel 13 and PHP 8.5. The inspected installation has Laravel 13.43.0, PHP 8.5.13, Sanctum 4.5.0, and Spatie Laravel Permission 8.5.1.
+- PostgreSQL is the target database. The example environment defaults to SQLite, and the PHPUnit configuration specifies SQLite in memory. Verify PostgreSQL-specific migrations, constraints, and concurrency against an isolated PostgreSQL database when the relevant phase is implemented.
+- The target frontend uses Angular, PrimeNG, Tailwind CSS, and Leaflet. This backend declares Tailwind CSS 4 and Vite. Angular, PrimeNG, and Leaflet are frontend stack choices. Filament is the planned administration interface and is absent from the current Composer requirements. Use Git and GitHub for version control and review. Never push to main automatically.
+- First-party SPA authentication uses Sanctum stateful cookies and Laravel sessions with CSRF protection. Use Laravel Policies and Spatie permissions for server-side authorization.
+- Current API routes include registration, login, logout, password reset and reset requests, signed email verification, and the current-user endpoint under `/api/v1`. The current public property routes are `GET /api/v1/properties` and `GET /api/v1/properties/{id}`, with UUIDs for property detail. See `AGENTS.md` for the target listings and auth contract. Keep OpenAPI aligned with implemented routes and behavior.
+
+## Actors and business rules
+
+| Actor | Access |
+| --- | --- |
+| Guest | Anonymous with no stored role. Limited public listings and basic search. |
+| Property seeker | Registers and completes preference onboarding. Purpose, property type, and location are required. Eligible seekers can save favorites and request contact. |
+| Property owner | Manages only authorized properties and listings. |
+| Company admin | Manages their own organization, employees, and listing assignments through an active membership. |
+| Company employee | Joins by invitation and works within an active membership, assigned permissions, and listing scope. |
+| Website admin | Securely provisioned outside public registration. Handles platform moderation, verification, and administration. |
+| Real estate developer | Advertises through an authorized developer organization. Projects, buildings, and units are future scope. |
+
+Users may hold multiple authorized roles. Resolve organization access from active membership and scoped permissions on the server. Keep platform administration separate from organization roles. Limit private contact details, exact private locations, and verification documents to authorized users.
+
+Store physical properties separately from their listings, and track property availability separately from publication status. Each approved publication lasts exactly 360 hours from publication in UTC. Public searches and public detail must require a published listing, an allowed availability status, and `expires_at > now`, including when the scheduler is delayed. Edits preserve expiration. A new publication window requires an explicit renewal request and approval.
+
+## Legacy compatibility
+
+- Preserve the numeric `users.id` used for authentication and the unique `users.uuid` referenced by legacy real estate rows. Preserve UUID primary keys and references for existing records, including properties and locations, as well as published API identifiers used by existing clients.
+- Keep the legacy `roles` table distinct from Spatie's `permission_roles`. Reconcile legacy companies and developers with organization membership before relying on mapped records for access. Scope permission checks to active membership and avoid granting authority through unreviewed backfills.
+- Use additive migrations to introduce fields, tables, and links. Before switching callers, validate backfills on isolated data, verify counts and referential integrity, and document the mapping, rollout, and recovery steps. When separating properties from listings, account for existing property routes, media, and property-based favorites. Preserve existing behavior and IDs during the transition while enforcing the publication and privacy rules on public routes.
+- Preserve existing data and functionality. Keep credentials and secrets out of documentation and logs. Never run `migrate:fresh`, `db:wipe`, or destructive commands against real data.
+
+## Phase workflow
+
+1. Read `AGENTS.md`, this file, migrations, models, routes, tests, and dependency manifests. Check installed versions and working-tree status.
+2. Identify conflicts and dependencies. Present a concise plan and implement only the requested phase.
+3. Keep controllers thin. Use Laravel Form Requests, API Resources, Policies, Enums, and Actions or Services where appropriate. Protect multi-step operations with database transactions. Use constraints and indexes to enforce data integrity and support queries.
+4. Run relevant and regression tests in an isolated database. Review authorization, data exposure, and database consistency. Update technical documentation and OpenAPI when API behavior changes.
+5. Report changed files, migrations, endpoints, actual test results, and remaining risks. Explain technical decisions, Laravel concepts, and manual review steps in Arabic. Keep code, identifiers, and technical documentation in English. Stop after the requested phase.

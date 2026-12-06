@@ -3,45 +3,109 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use App\Models\UserProfile;
+use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\URL;
+use PHPUnit\Framework\Attributes\TestWith;
+use RuntimeException;
 use Tests\TestCase;
 
 class AuthApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['sanctum.stateful' => ['localhost:4200']]);
+        $this->withHeader('Origin', 'http://localhost:4200');
+    }
+
     public function test_registration_creates_a_seeker_and_sends_verification_notification(): void
     {
         Notification::fake();
 
-        $response = $this->postJson('/api/v1/register', [
-            'first_name' => 'Ahmad',
-            'last_name' => 'Khalil',
-            'email' => 'AHMAD@example.test',
-            'password' => 'Strong-password-123',
-            'password_confirmation' => 'Strong-password-123',
-            'account_type' => 'seeker',
-        ]);
+        $this->postJson('/api/v1/register', $this->registration())
+            ->assertCreated()->assertJsonPath('data.email', 'ahmad@example.test')
+            ->assertJsonPath('data.roles', ['seeker'])
+            ->assertJsonPath('data.authorization_roles', ['property_seeker']);
 
-        $response->assertCreated()->assertJsonPath('data.email', 'ahmad@example.test');
-        $this->assertDatabaseHas('users', ['email' => 'ahmad@example.test', 'status' => 'active']);
-        $this->assertTrue(User::where('email', 'ahmad@example.test')->firstOrFail()->hasRole('seeker'));
+        $user = User::where('email', 'ahmad@example.test')->firstOrFail();
+        $this->assertTrue($user->hasRole('property_seeker'));
+        $this->assertDatabaseHas('user_profiles', ['user_id' => $user->id]);
+        Notification::assertSentTo($user, VerifyEmail::class);
+    }
+
+    public function test_registration_rejects_a_normalized_duplicate_even_for_legacy_deleted_accounts(): void
+    {
+        User::factory()->create(['email' => 'Ahmad@Example.test'])->delete();
+
+        $this->postJson('/api/v1/register', $this->registration(['email' => '  AHMAD@example.test  ']))
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
+
+        $this->assertDatabaseCount('users', 1);
+    }
+
+    public function test_failed_profile_creation_rolls_back_registration_and_skips_verification(): void
+    {
+        Notification::fake();
+        UserProfile::creating(fn () => throw new RuntimeException('Profile insert failed.'));
+
+        $this->postJson('/api/v1/register', $this->registration())->assertInternalServerError();
+
+        $this->assertDatabaseCount('users', 0);
+        Notification::assertNothingSent();
     }
 
     public function test_login_me_and_logout_use_the_session_guard(): void
     {
-        $this->withoutMiddleware(ValidateCsrfToken::class);
-        $user = User::factory()->create(['email' => 'user@example.test', 'password' => 'Strong-password-123']);
+        $user = User::factory()->unverified()->create([
+            'email' => 'User@Example.test',
+            'password' => 'Strong-password-123',
+            'remember_token' => null,
+        ]);
+        $this->withSession(['_token' => 'before-login']);
+        $oldSessionId = session()->getId();
 
-        $this->postJson('/api/v1/login', ['email' => $user->email, 'password' => 'Strong-password-123'])
-            ->assertOk()
-            ->assertJsonPath('data.email', $user->email);
+        $this->postJson('/api/v1/login', ['email' => ' USER@example.test ', 'password' => 'Strong-password-123'])
+            ->assertOk()->assertJsonPath('data.email', $user->email)
+            ->assertCookieMissing(Auth::guard('web')->getRecallerName());
+        $this->assertNotSame($oldSessionId, session()->getId());
+        $this->assertNull($user->fresh()->remember_token);
+        $this->assertNotNull($user->fresh()->last_login_at);
 
         $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('data.id', $user->id);
+        $token = session()->token();
         $this->postJson('/api/v1/logout')->assertOk();
+        $this->assertNotSame($token, session()->token());
         $this->getJson('/api/v1/me')->assertUnauthorized();
+    }
+
+    public function test_login_can_explicitly_remember_the_user(): void
+    {
+        $user = User::factory()->create(['password' => 'Strong-password-123']);
+
+        $this->postJson('/api/v1/login', ['email' => $user->email, 'password' => 'Strong-password-123', 'remember_me' => true])
+            ->assertOk()->assertCookie(Auth::guard('web')->getRecallerName());
+        $this->assertNotEmpty($user->fresh()->remember_token);
+    }
+
+    public function test_nonstateful_auth_mutation_is_rejected(): void
+    {
+        $this->withHeader('Origin', 'https://untrusted.example.test')
+            ->postJson('/api/v1/register', $this->registration())->assertUnauthorized();
+
+        $this->assertDatabaseCount('users', 0);
     }
 
     public function test_disabled_accounts_cannot_login(): void
@@ -52,15 +116,136 @@ class AuthApiTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_registration_rejects_privileged_public_account_types(): void
+    #[TestWith(['suspended', 403])]
+    #[TestWith(['inactive', 403])]
+    #[TestWith(['deleted', 401])]
+    public function test_an_existing_session_cannot_access_a_disabled_account(string $state, int $expectedStatus): void
     {
-        $this->postJson('/api/v1/register', [
-            'first_name' => 'Admin',
-            'last_name' => 'User',
-            'email' => 'admin@example.test',
+        $user = User::factory()->create(['password' => 'Strong-password-123']);
+        $this->postJson('/api/v1/login', ['email' => $user->email, 'password' => 'Strong-password-123'])->assertOk();
+
+        if ($state === 'deleted') {
+            $user->delete();
+        } else {
+            $user->forceFill(['status' => $state])->save();
+        }
+
+        Auth::forgetGuards();
+        $this->getJson('/api/v1/me')->assertStatus($expectedStatus);
+        $this->assertGuest('web');
+    }
+
+    #[TestWith(['admin'])]
+    #[TestWith(['website_admin'])]
+    #[TestWith(['company_admin'])]
+    #[TestWith(['company_employee'])]
+    #[TestWith(['developer'])]
+    #[TestWith(['guest'])]
+    public function test_registration_rejects_privileged_public_account_types(string $accountType): void
+    {
+        $this->postJson('/api/v1/register', $this->registration(['account_type' => $accountType]))
+            ->assertUnprocessable()->assertJsonValidationErrors('account_type');
+
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_registration_ignores_privileged_fields_for_an_owner(): void
+    {
+        Notification::fake();
+        $this->postJson('/api/v1/register', $this->registration([
+            'account_type' => 'owner',
+            'role' => 'admin',
+            'roles' => ['admin'],
+            'status' => 'suspended',
+            'organization_id' => 1,
+            'email_verified_at' => now()->toISOString(),
+        ]))->assertCreated()->assertJsonPath('data.roles', ['owner'])->assertJsonPath('data.status', 'active')
+            ->assertJsonPath('data.authorization_roles', ['property_owner'])
+            ->assertJsonPath('data.email_verified_at', null);
+    }
+
+    public function test_signed_email_verification_rejects_unsigned_and_expired_links(): void
+    {
+        $user = User::factory()->unverified()->create();
+        $params = ['id' => $user->id, 'hash' => sha1($user->email)];
+
+        $this->getJson(route('verification.verify', $params))->assertForbidden();
+        $this->getJson(URL::temporarySignedRoute('verification.verify', now()->subMinute(), $params))->assertForbidden();
+        $this->assertFalse($user->fresh()->hasVerifiedEmail());
+
+        $url = URL::temporarySignedRoute('verification.verify', now()->addMinutes(5), $params);
+        $this->getJson($url)->assertOk();
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+        $this->getJson($url)->assertOk()->assertJsonPath('message', 'Email already verified.');
+    }
+
+    public function test_only_authenticated_unverified_accounts_receive_resends(): void
+    {
+        Notification::fake();
+        $user = User::factory()->unverified()->create();
+
+        $this->postJson('/api/v1/email/verification-notification')->assertUnauthorized();
+        $this->actingAs($user, 'web')->postJson('/api/v1/email/verification-notification')->assertOk();
+        $user->markEmailAsVerified();
+        $this->postJson('/api/v1/email/verification-notification')->assertOk();
+
+        Notification::assertSentToTimes($user, VerifyEmail::class, 1);
+    }
+
+    public function test_protected_marketplace_middleware_requires_verified_email(): void
+    {
+        Route::get('/api/test-marketplace-access', fn () => response()->noContent())
+            ->middleware(['api', 'marketplace.auth']);
+
+        $user = User::factory()->unverified()->create();
+        $this->actingAs($user, 'web')->getJson('/api/test-marketplace-access')->assertForbidden();
+
+        $user->markEmailAsVerified();
+        $this->getJson('/api/test-marketplace-access')->assertNoContent();
+    }
+
+    public function test_password_reset_consumes_the_token_and_revokes_credentials(): void
+    {
+        Notification::fake();
+        Event::fake([PasswordReset::class]);
+        $user = User::factory()->create(['email' => 'Legacy@Example.test', 'remember_token' => 'old-remember-token']);
+        config(['session.driver' => 'database']);
+        DB::table('sessions')->insert([
+            'id' => 'other-session', 'user_id' => $user->id, 'payload' => '', 'last_activity' => time(),
+        ]);
+        DB::table('personal_access_tokens')->insert([
+            'tokenable_type' => $user->getMorphClass(), 'tokenable_id' => $user->id,
+            'name' => 'legacy', 'token' => hash('sha256', 'legacy-token'),
+        ]);
+
+        $unknown = $this->postJson('/api/v1/forgot-password', ['email' => 'unknown@example.test'])->assertOk();
+        $this->postJson('/api/v1/forgot-password', ['email' => ' LEGACY@example.test '])
+            ->assertOk()->assertExactJson($unknown->json());
+        Notification::assertSentTo($user, ResetPassword::class);
+        $notification = Notification::sent($user, ResetPassword::class)->sole();
+        $payload = [
+            'email' => 'LEGACY@example.test', 'token' => $notification->token,
+            'password' => 'New-long-password-123', 'password_confirmation' => 'New-long-password-123',
+        ];
+
+        $this->postJson('/api/v1/reset-password', $payload)->assertOk();
+        $this->assertTrue(Hash::check($payload['password'], $user->fresh()->password));
+        $this->assertNotSame('old-remember-token', $user->fresh()->remember_token);
+        $this->assertDatabaseMissing('sessions', ['id' => 'other-session']);
+        $this->assertDatabaseMissing('personal_access_tokens', ['tokenable_id' => $user->id]);
+        Event::assertDispatched(PasswordReset::class);
+        $this->postJson('/api/v1/reset-password', $payload)->assertUnprocessable();
+    }
+
+    private function registration(array $overrides = []): array
+    {
+        return array_replace([
+            'first_name' => 'Ahmad',
+            'last_name' => 'Khalil',
+            'email' => 'AHMAD@example.test',
             'password' => 'Strong-password-123',
             'password_confirmation' => 'Strong-password-123',
-            'account_type' => 'admin',
-        ])->assertUnprocessable();
+            'account_type' => 'seeker',
+        ], $overrides);
     }
 }

@@ -7,6 +7,32 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## تشغيل الـ Backend محلياً
+
+يحتاج المشروع إلى PHP 8.5 وComposer، مع تفعيل إضافات `curl` و`fileinfo` و`mbstring` و`openssl` و`pdo_sqlite` و`zip` في ملف `php.ini`. تحقّق من نسخة PHP المستخدمة في الطرفية عبر `php -v`.
+
+من PowerShell داخل مجلد المشروع، ثبّت الحزم من ملف القفل وجهّز قاعدة SQLite للتطوير المحلي. شغّل `key:generate` عند إنشاء ملف البيئة لأول مرة. إذا كان لديك ملف بيئة سابق، راجع اتصال قاعدة البيانات قبل تشغيل الترحيلات.
+
+```powershell
+composer install
+if (-not (Test-Path .env)) {
+    Copy-Item .env.example .env
+    php artisan key:generate
+}
+if (-not (Test-Path database/database.sqlite)) {
+    New-Item -ItemType File database/database.sqlite
+}
+php artisan migrate
+php artisan test
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+تحقّق من تشغيل الخادم عبر `http://127.0.0.1:8000/up` ومن اتصال الـ API بقاعدة البيانات عبر `http://127.0.0.1:8000/api/v1/properties`. تستخدم الاختبارات قاعدة SQLite منفصلة في الذاكرة.
+
+## SPA authentication
+
+See [Angular SPA authentication](docs/AUTHENTICATION.md) for environment setup, the live HTTP CSRF check, and deployment review. The authentication API contract is in [OpenAPI](docs/openapi-auth.json).
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
