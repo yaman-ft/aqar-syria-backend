@@ -16,8 +16,8 @@ class ReferenceDataMigrationTest extends TestCase
     public function test_upgrade_preserves_existing_property_uuids_and_unmapped_profile_values(): void
     {
         $legacyMigrations = collect(glob(database_path('migrations/*.php')))
+            ->filter(fn (string $path): bool => basename($path) < '2026_12_06_000001')
             ->map(fn (string $path): string => 'database/migrations/'.basename($path))
-            ->reject(fn (string $path): bool => str_contains($path, '2026_12_06_'))
             ->values()->all();
 
         $this->artisan('migrate', ['--path' => $legacyMigrations])->assertSuccessful();

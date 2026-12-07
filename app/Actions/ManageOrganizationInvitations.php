@@ -10,13 +10,16 @@ use App\Models\OrganizationInvitation;
 use App\Models\User;
 use App\Notifications\OrganizationInvitationMail;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\ConfigurationUrlParser;
+use Illuminate\Mail\Transport\ArrayTransport;
+use Illuminate\Notifications\Channels\MailChannel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
+use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 
 class ManageOrganizationInvitations
 {
@@ -43,7 +46,15 @@ class ManageOrganizationInvitations
             ]);
         });
 
-        return [$invitation, $this->send($invitation, $organization->name_ar, $token)];
+        $sent = $this->send($invitation, $organization->name_ar, $token);
+
+        DB::transaction(function () use ($organization, $invitation, $sent): void {
+            $locked = Organization::lockForUpdate()->findOrFail($organization->id);
+            $locked->invitations()->whereKey($invitation->id)->where('status', InvitationStatus::Pending->value)
+                ->update($sent ? ['delivery_confirmed_at' => now()] : ['status' => InvitationStatus::Revoked->value]);
+        });
+
+        return [$invitation->refresh(), $sent];
     }
 
     public function respond(User $recipient, #[\SensitiveParameter] string $token, bool $accept): OrganizationInvitation
@@ -61,7 +72,8 @@ class ManageOrganizationInvitations
             $intended = User::findByNormalizedEmail($invitation->email);
             abort_unless($intended?->is($account), 404);
 
-            abort_unless($invitation->status === InvitationStatus::Pending && $invitation->expires_at->isFuture(),
+            abort_unless($invitation->status === InvitationStatus::Pending
+                && $invitation->delivery_confirmed_at !== null && $invitation->expires_at->isFuture(),
                 409, 'This invitation has expired or has already been used.');
 
             $inviter = $organization->memberships()->with('user')->findOrFail($invitation->invited_by_membership_id);
@@ -91,22 +103,23 @@ class ManageOrganizationInvitations
     private function send(OrganizationInvitation $invitation, string $organizationName, #[\SensitiveParameter] string $token): bool
     {
         try {
-            $mailer = config('mail.driver') ?: config('mail.default');
-            $settings = config('mail.driver') ? config('mail') : config("mail.mailers.{$mailer}", []);
-            $transport = isset($settings['url'])
-                ? (new ConfigurationUrlParser)->parseConfiguration($settings)['driver'] ?? null
-                : $settings['transport'] ?? null;
-
-            // Log and composite transports can disclose the invitation URL in application logs.
-            if (! in_array($transport, ['smtp', 'sendmail', 'ses', 'ses-v2', 'postmark', 'resend', 'mailgun'], true)
-                && ! ($transport === 'array' && app()->environment('testing'))) {
+            $mailer = Mail::getDefaultDriver();
+            if (config('mail.to.address') || config("mail.mailers.{$mailer}.to.address")) {
                 return false;
             }
 
-            Notification::route('mail', $invitation->email)
-                ->notify(new OrganizationInvitationMail($organizationName, $token, $mailer));
+            $transport = Mail::mailer($mailer)->getSymfonyTransport();
 
-            return true;
+            // Log and composite transports can disclose the invitation URL in application logs.
+            if ($transport::class !== EsmtpTransport::class
+                && ! ($transport::class === ArrayTransport::class && app()->environment('testing'))) {
+                return false;
+            }
+
+            return app(MailChannel::class)->send(
+                Notification::route('mail', $invitation->email),
+                new OrganizationInvitationMail($organizationName, $token, $mailer),
+            ) !== null;
         } catch (TransportExceptionInterface|InvalidArgumentException) {
             Log::warning('Organization invitation mail transport failed.');
 

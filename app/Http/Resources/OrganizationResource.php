@@ -3,18 +3,13 @@
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\JsonResource;
 
-class OrganizationResource extends JsonResource
+class OrganizationResource extends PublicOrganizationResource
 {
     public function toArray(Request $request): array
     {
         return [
-            'id' => $this->id,
-            'slug' => $this->slug,
-            'organization_type' => $this->organization_type,
-            'name_ar' => $this->name_ar,
-            'name_en' => $this->name_en,
+            ...parent::toArray($request),
             'description' => $this->description,
             'registration_number' => $this->registration_number,
             'license_number' => $this->license_number,
@@ -29,8 +24,6 @@ class OrganizationResource extends JsonResource
             'location_id' => $this->location_id,
             'address' => $this->address,
             'working_hours' => $this->working_hours === null ? null : (object) $this->working_hours,
-            'verification_status' => $this->verification_status,
-            'status' => $this->status,
         ];
     }
 }

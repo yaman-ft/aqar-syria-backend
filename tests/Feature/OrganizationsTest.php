@@ -57,7 +57,7 @@ class OrganizationsTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors(['status', 'verification_status', 'role']);
 
         $id = $this->postJson('/api/v1/organizations', $payload)->assertCreated()
-            ->assertJsonPath('data.status', 'pending')->assertJsonPath('data.verification_status', 'pending_review')
+            ->assertJsonPath('data.status', 'pending')->assertJsonPath('data.verification_status', 'unverified')
             ->assertJsonPath('data.location_id', $locationId)->assertJsonPath('data.working_hours.monday.opens_at', '09:00')
             ->assertJsonPath('data.license_number', 'LIC-1')->json('data.id');
         $this->getJson('/api/v1/organization-applications')->assertOk()->assertJsonPath('data.0.id', $id);
@@ -68,7 +68,7 @@ class OrganizationsTest extends TestCase
         $this->actingAs($reviewer, 'web')->getJson('/api/v1/organization-applications')->assertOk()->assertJsonCount(0, 'data');
         $this->getJson('/api/v1/admin/organization-applications')->assertOk()->assertJsonPath('data.0.id', $id);
         $this->postJson("/api/v1/admin/organization-applications/{$id}/decision", ['decision' => 'approve'])->assertOk()
-            ->assertJsonPath('data.status', 'active')->assertJsonPath('data.verification_status', 'verified');
+            ->assertJsonPath('data.status', 'active')->assertJsonPath('data.verification_status', 'unverified');
         $this->postJson("/api/v1/admin/organization-applications/{$id}/decision", ['decision' => 'approve'])->assertConflict();
         $this->assertDatabaseCount('organization_members', 1);
         $this->assertFalse($applicant->fresh()->hasRole(AuthorizationRole::CompanyAdmin));
@@ -132,10 +132,14 @@ class OrganizationsTest extends TestCase
         $admin = User::factory()->create();
         $employee = User::factory()->create();
         $organization = $this->activeOrganization($admin, 'agency');
+        $organization->update(['license_number' => 'PRIVATE-LICENSE', 'email' => 'private@example.test', 'address' => 'Private office address']);
         $this->membership($organization, $employee, AuthorizationRole::CompanyEmployee);
         $path = "/api/v1/organizations/{$organization->id}";
 
-        $this->actingAs($employee, 'web')->getJson($path)->assertOk();
+        $this->actingAs($employee, 'web')->getJson($path)->assertOk()
+            ->assertJsonMissingPath('data.license_number')->assertJsonMissingPath('data.email')->assertJsonMissingPath('data.address');
+        $this->getJson('/api/v1/organizations')->assertOk()->assertJsonMissingPath('data.0.license_number');
+        $this->postJson($path.'/switch')->assertOk()->assertJsonMissingPath('data.organization.license_number');
         $this->patchJson($path, ['name_en' => 'Updated'])->assertForbidden();
         $this->actingAs($admin, 'web')->patchJson($path, [
             'logo_url' => 'javascript:example',
@@ -146,7 +150,8 @@ class OrganizationsTest extends TestCase
         $this->patchJson($path, ['license_number' => 'NEW', 'organization_type' => 'developer'])
             ->assertUnprocessable()->assertJsonValidationErrors(['license_number', 'organization_type']);
         $this->patchJson($path, ['name_en' => 'Updated', 'description' => 'Office profile', 'status' => null])
-            ->assertOk()->assertJsonPath('data.name_en', 'Updated')->assertJsonPath('data.status', 'active');
+            ->assertOk()->assertJsonPath('data.name_en', 'Updated')->assertJsonPath('data.status', 'active')
+            ->assertJsonPath('data.license_number', 'PRIVATE-LICENSE');
     }
 
     public function test_context_switch_rechecks_membership_and_never_grants_cross_tenant_access(): void
@@ -167,6 +172,10 @@ class OrganizationsTest extends TestCase
         $this->getJson('/api/v1/me/organization-context')->assertOk()->assertJsonPath('data.organization.id', $second->id);
         $this->postJson("/api/v1/organizations/{$other->id}/switch")->assertNotFound();
         $this->getJson("/api/v1/organizations/{$other->id}")->assertNotFound();
+        $this->patchJson("/api/v1/organizations/{$other->id}", ['name_en' => 'Unauthorized'])->assertNotFound();
+        $this->getJson("/api/v1/organizations/{$other->id}/members")->assertNotFound();
+        $this->getJson("/api/v1/organizations/{$other->id}/invitations")->assertNotFound();
+        $this->postJson("/api/v1/organizations/{$other->id}/invitations", ['email' => 'other@example.test'])->assertNotFound();
         $this->getJson("/api/v1/organizations/{$second->id}/members")->assertForbidden();
         $this->patchJson("/api/v1/organizations/{$first->id}/members/{$secondMembership->id}", [
             'membership_status' => 'suspended',
@@ -212,6 +221,23 @@ class OrganizationsTest extends TestCase
             ->assertJsonPath('data.membership_status', 'suspended');
         $this->getJson("/api/v1/organizations/{$organization->id}/members")->assertNotFound();
         $this->actingAs($employee, 'web')->getJson("/api/v1/organizations/{$organization->id}/members")->assertOk()->assertJsonCount(2, 'data');
+    }
+
+    public function test_unverified_or_disabled_backup_admins_do_not_count_toward_last_admin(): void
+    {
+        $this->seed(AuthorizationSeeder::class);
+        $admin = User::factory()->create();
+        $organization = $this->activeOrganization($admin, 'agency');
+        $member = $organization->memberships()->sole();
+        $unverified = User::factory()->unverified()->create();
+        $disabled = User::factory()->create(['status' => 'suspended']);
+        $this->membership($organization, $unverified, AuthorizationRole::CompanyAdmin);
+        $this->membership($organization, $disabled, AuthorizationRole::CompanyAdmin);
+
+        $this->actingAs($admin, 'web')->patchJson("/api/v1/organizations/{$organization->id}/members/{$member->id}", [
+            'membership_status' => 'suspended',
+        ])->assertConflict();
+        $this->assertDatabaseHas('organization_members', ['id' => $member->id, 'membership_status' => 'active']);
     }
 
     private function activeOrganization(User $admin, string $slug): Organization

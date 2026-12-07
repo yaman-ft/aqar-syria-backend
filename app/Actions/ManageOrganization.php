@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Authorization\RoleAuthorization;
 use App\Enums\AuthorizationPermission;
 use App\Enums\AuthorizationRole;
+use App\Enums\InvitationStatus;
 use App\Enums\MembershipStatus;
 use App\Enums\OrganizationStatus;
 use App\Enums\OrganizationType;
@@ -32,7 +33,7 @@ class ManageOrganization
         ]);
         $organization->forceFill([
             'application_submitted_at' => now(),
-            'verification_status' => OrganizationVerificationStatus::PendingReview->value,
+            'verification_status' => OrganizationVerificationStatus::Unverified->value,
         ])->save();
 
         return $organization;
@@ -67,7 +68,6 @@ class ManageOrganization
 
             $organization->forceFill([
                 'status' => $approve ? OrganizationStatus::Active->value : OrganizationStatus::Rejected->value,
-                'verification_status' => $approve ? OrganizationVerificationStatus::Verified->value : OrganizationVerificationStatus::Rejected->value,
                 'reviewed_at' => now(),
                 'reviewed_by' => $reviewer->id,
                 'rejection_reason' => $approve ? null : $reason,
@@ -105,8 +105,9 @@ class ManageOrganization
                 abort_unless($targetUser?->isActive() && $targetUser->hasVerifiedEmail(), 409, 'The member must have an active verified account.');
             }
 
-            if (($status !== MembershipStatus::Active->value || $role === AuthorizationRole::CompanyEmployee)
-                && $target->membership_status === MembershipStatus::Active->value
+            $removesAdminAccess = $status !== MembershipStatus::Active->value || $role === AuthorizationRole::CompanyEmployee;
+
+            if ($removesAdminAccess && $target->membership_status === MembershipStatus::Active->value
                 && RoleAuthorization::allows($target, AuthorizationPermission::ManageOrganizationMembers, AuthorizationRole::CompanyAdmin)) {
                 $otherAdmins = $locked->memberships()->getQuery()
                     ->whereKeyNot($target->id)
@@ -124,6 +125,12 @@ class ManageOrganization
                     ? AuthorizationRole::CompanyEmployee : AuthorizationRole::CompanyAdmin;
                 $target->removeRole($previous);
                 $target->assignRole($role);
+            }
+
+            if ($removesAdminAccess) {
+                $locked->invitations()->where('invited_by_membership_id', $target->id)
+                    ->where('status', InvitationStatus::Pending->value)
+                    ->update(['status' => InvitationStatus::Revoked->value]);
             }
 
             return $target->load('user', 'roles');

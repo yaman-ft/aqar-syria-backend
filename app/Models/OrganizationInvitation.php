@@ -18,6 +18,7 @@ class OrganizationInvitation extends Model
         return [
             'status' => InvitationStatus::class,
             'expires_at' => 'datetime',
+            'delivery_confirmed_at' => 'datetime',
             'responded_at' => 'datetime',
         ];
     }

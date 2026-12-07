@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Resources\OrganizationMemberResource;
-use App\Http\Resources\OrganizationResource;
+use App\Http\Resources\PublicOrganizationResource;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
 use Illuminate\Http\JsonResponse;
@@ -64,7 +64,7 @@ class OrganizationContextController extends Controller
     private function context(Organization $organization, OrganizationMember $membership): JsonResponse
     {
         return response()->json(['data' => [
-            'organization' => new OrganizationResource($organization),
+            'organization' => new PublicOrganizationResource($organization),
             'membership' => new OrganizationMemberResource($membership),
         ]]);
     }

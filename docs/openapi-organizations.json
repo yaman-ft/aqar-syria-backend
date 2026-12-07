@@ -14,7 +14,7 @@
     "/api/v1/organizations": {
       "get": {
         "summary": "List accessible organizations",
-        "description": "Returns active organizations with a scoped profile view grant on the caller's active membership.",
+        "description": "Returns active organizations with a scoped profile view grant on the caller's active membership. Uses the limited profile projection.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Page"
@@ -36,7 +36,7 @@
                         "data": {
                           "type": "array",
                           "items": {
-                            "$ref": "#/components/schemas/Organization"
+                            "$ref": "#/components/schemas/PublicOrganization"
                           }
                         }
                       },
@@ -218,7 +218,7 @@
     "/api/v1/admin/organization-applications/{application}/decision": {
       "post": {
         "summary": "Approve or reject an application",
-        "description": "Requires an independent website administrator. Approval creates the founder membership and scoped roles. Rejection requires a reason.",
+        "description": "Requires an independent website administrator. Approval creates the founder membership and scoped roles. Rejection requires a reason. The decision does not change document or license verification status.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Application"
@@ -283,7 +283,7 @@
     "/api/v1/organizations/{organization}": {
       "get": {
         "summary": "Read an organization profile",
-        "description": "Requires the scoped profile view grant.",
+        "description": "Requires the scoped profile view grant. Profile managers receive the private contract. Other members receive the limited profile projection.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Organization"
@@ -298,7 +298,14 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/Organization"
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Organization"
+                        },
+                        {
+                          "$ref": "#/components/schemas/PublicOrganization"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -564,7 +571,7 @@
       },
       "post": {
         "summary": "Send or reissue an employee invitation",
-        "description": "Requires the scoped member management grant. The 72-hour token is emailed only to the recipient. Reissuing revokes the previous pending invitation. A false mail_sent means the transport did not send the message.",
+        "description": "Requires scoped member management. A replacement revokes the previous pending invite and sends a new 72-hour token exclusively by SMTP. Only confirmed delivery enables responses. A delivery failure revokes the pending invite. Reissue after resolving the relay configuration.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Organization"
@@ -1424,6 +1431,13 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "delivery_confirmed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         },
         "required": [
@@ -1433,14 +1447,15 @@
           "status",
           "expires_at",
           "is_expired",
-          "responded_at"
+          "responded_at",
+          "delivery_confirmed_at"
         ]
       },
       "Context": {
         "type": "object",
         "properties": {
           "organization": {
-            "$ref": "#/components/schemas/Organization"
+            "$ref": "#/components/schemas/PublicOrganization"
           },
           "membership": {
             "$ref": "#/components/schemas/Member"
@@ -1715,6 +1730,54 @@
         "required": [
           "message",
           "errors"
+        ]
+      },
+      "PublicOrganization": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "slug": {
+            "type": "string"
+          },
+          "organization_type": {
+            "type": "string",
+            "description": "New values are agency and developer. Legacy values can occur."
+          },
+          "name_ar": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "name_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verification_status": {
+            "type": "string",
+            "enum": [
+              "unverified",
+              "pending_review",
+              "verified",
+              "rejected"
+            ]
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "organization_type",
+          "name_ar",
+          "name_en",
+          "verification_status",
+          "status"
         ]
       }
     }
