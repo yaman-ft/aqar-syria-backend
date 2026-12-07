@@ -1,6 +1,6 @@
 # API inventory — Phase 00
 
-This is the Phase 00 snapshot. See [the authentication OpenAPI contract](openapi-auth.json) for the current auth routes.
+This is the Phase 00 snapshot. See the [authentication](openapi-auth.json), [reference data](openapi-reference-data.json), and [organization](openapi-organizations.json) OpenAPI contracts for current routes added or updated since this audit.
 
 `php artisan route:list -vv` returned 14 routes in the isolated test environment. Laravel lists HEAD alongside GET.
 

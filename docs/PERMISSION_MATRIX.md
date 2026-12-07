@@ -6,12 +6,12 @@ Spatie Laravel Permission stores role assignments and permission grants under th
 | --- | --- | --- |
 | `property_seeker` | User | `marketplace.preferences.manage-own` |
 | `property_owner` | User | `marketplace.properties.update-own` |
-| `company_admin` | OrganizationMember | `organization.profile.view`, `organization.members.manage` |
+| `company_admin` | OrganizationMember | `organization.profile.view`, `organization.profile.manage`, `organization.members.manage` |
 | `company_employee` | OrganizationMember | `organization.profile.view` |
 | `developer` | OrganizationMember | `organization.profile.view` |
 | `website_admin` | User | `platform.admin.access` |
 
-Guests are anonymous. Public property reads retain their existing contract. The preference grant is reserved for authorization in the preferences phase. This phase implements the platform gate, organization policy, and personal property update policy. It introduces no marketplace or organization endpoints.
+Guests are anonymous. Public property reads retain their existing contract. The preference grant is reserved for authorization in the preferences phase. The [organization API](ORGANIZATIONS.md) uses the organization policy, membership grants and the platform gate for its respective workflows.
 
 ## Authorization and tenant boundaries
 
@@ -29,7 +29,7 @@ Policies use positive allowlists and deny by default. Spatie's automatic Gate ho
 | Tenant membership is missing or inactive, organization is inactive, or a nested ID belongs to another organization | 404 |
 | Personal property update targets another owner's or company-associated record | 404 |
 
-Before exposing member changes, implement server-side rules for permitted role transitions, invitation acceptance, assignment restrictions and last-admin protection. Keep those rules separate from the authorization of the target record. Restrict changes to membership rows and role pivots to trusted application operations.
+Member changes enforce a role allowlist, active-organization and membership checks, and last-admin protection. Application approval assigns the founder grant through the same membership model. Invitation acceptance assigns the employee role. Restrict changes to membership rows and role pivots to trusted application operations.
 
 ## Compatibility and rollout
 

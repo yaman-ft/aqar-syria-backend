@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AuthorizationRole;
+use App\Enums\MembershipStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Permission\Traits\HasRoles;
@@ -11,7 +12,9 @@ class OrganizationMember extends Model
 {
     use HasRoles;
 
-    public const ACTIVE = 'active';
+    public const ACTIVE = MembershipStatus::Active->value;
+
+    protected $fillable = ['user_id', 'job_title', 'membership_status', 'joined_at'];
 
     protected $table = 'organization_members';
 

@@ -25,7 +25,11 @@ class AuthorizationSeeder extends Seeder
                 $permissions = match ($role) {
                     RoleName::PropertySeeker => [PermissionName::ManageOwnPreferences],
                     RoleName::PropertyOwner => [PermissionName::UpdateOwnProperty],
-                    RoleName::CompanyAdmin => [PermissionName::ViewOrganization, PermissionName::ManageOrganizationMembers],
+                    RoleName::CompanyAdmin => [
+                        PermissionName::ViewOrganization,
+                        PermissionName::ManageOrganizationProfile,
+                        PermissionName::ManageOrganizationMembers,
+                    ],
                     RoleName::CompanyEmployee, RoleName::Developer => [PermissionName::ViewOrganization],
                     RoleName::WebsiteAdmin => [PermissionName::AccessPlatformAdmin],
                 };

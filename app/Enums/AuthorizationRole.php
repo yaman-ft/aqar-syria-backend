@@ -25,7 +25,12 @@ enum AuthorizationRole: string
 
     public static function membershipRoles(): array
     {
-        return [self::CompanyAdmin, self::CompanyEmployee, self::Developer];
+        return [...self::managedMembershipRoles(), self::Developer];
+    }
+
+    public static function managedMembershipRoles(): array
+    {
+        return [self::CompanyAdmin, self::CompanyEmployee];
     }
 
     public function legacyApiName(): string

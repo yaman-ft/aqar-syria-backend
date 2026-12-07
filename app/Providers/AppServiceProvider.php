@@ -19,6 +19,9 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('auth', fn (Request $request) => Limit::perMinute(5)->by($this->emailAndIp($request)));
         RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinute(3)->by($this->emailAndIp($request)));
+        RateLimiter::for('organization-application', fn (Request $request) => Limit::perMinute(5)->by($this->accountOrIp($request)));
+        RateLimiter::for('organization-invite', fn (Request $request) => Limit::perMinute(6)->by($this->accountOrIp($request)));
+        RateLimiter::for('organization-invite-response', fn (Request $request) => Limit::perMinute(10)->by($this->accountOrIp($request)));
 
         ResetPassword::createUrlUsing(fn ($user, string $token): string => rtrim(config('app.spa_url'), '/')
             .'/reset-password?'.http_build_query(['token' => $token, 'email' => $user->getEmailForPasswordReset()], '', '&', PHP_QUERY_RFC3986));
@@ -30,5 +33,10 @@ class AppServiceProvider extends ServiceProvider
         $normalized = is_string($email) ? Str::lower(trim($email)) : '';
 
         return hash('sha256', $normalized).'|'.$request->ip();
+    }
+
+    private function accountOrIp(Request $request): string
+    {
+        return (string) ($request->user()?->getAuthIdentifier() ?? $request->ip());
     }
 }
