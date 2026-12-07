@@ -1,0 +1,642 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AqarSyriaNL Reference Data API",
+    "version": "1.0.0",
+    "description": "Read-only public catalogs. Codes are stable within each catalog. Provisional geography and legal labels are identified by requires_client_confirmation."
+  },
+  "paths": {
+    "/api/v1/countries": {
+      "get": {
+        "summary": "List active countries",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Active records in display order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CatalogEntry"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded"
+          }
+        }
+      }
+    },
+    "/api/v1/locations": {
+      "get": {
+        "summary": "List active reference locations",
+        "description": "Returns classified hierarchy nodes whose country and ancestors are active. Filters are combined. Well-formed unknown IDs return an empty list.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "country_id",
+            "in": "query",
+            "description": "Numeric ID from the country catalog",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "parent_id",
+            "in": "query",
+            "description": "UUID of the immediate parent",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Location level. Use country for hierarchy roots.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "country",
+                "governorate",
+                "city",
+                "district"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Page size",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Location page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid query parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded"
+          }
+        }
+      }
+    },
+    "/api/v1/currencies": {
+      "get": {
+        "summary": "List active currencies",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Active records in display order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Currency"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded"
+          }
+        }
+      }
+    },
+    "/api/v1/property-types": {
+      "get": {
+        "summary": "List active property types",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Active records in display order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CatalogEntry"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded"
+          }
+        }
+      }
+    },
+    "/api/v1/property-types/{id}/attributes": {
+      "get": {
+        "summary": "List the visible attributes of a property type",
+        "description": "Decimal limits use decimal strings. Options are available for single_select and multi_select definitions. Other definitions return an empty options array.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Applicable active attributes in property-type display order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PropertyTypeAttribute"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or inactive property type"
+          },
+          "429": {
+            "description": "Request limit exceeded"
+          }
+        }
+      }
+    },
+    "/api/v1/amenities": {
+      "get": {
+        "summary": "List active amenities",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Active records in display order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Amenity"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request limit exceeded"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CatalogEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name_ar",
+          "name_en",
+          "sort_order",
+          "is_active"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "code": {
+            "type": "string"
+          },
+          "name_ar": {
+            "type": "string"
+          },
+          "name_en": {
+            "type": "string"
+          },
+          "sort_order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "is_active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Location": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name_ar",
+          "name_en",
+          "sort_order",
+          "is_active",
+          "country_id",
+          "parent_id",
+          "location_type",
+          "requires_client_confirmation"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name_ar": {
+            "type": "string"
+          },
+          "name_en": {
+            "type": "string"
+          },
+          "sort_order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "country_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "parent_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "location_type": {
+            "type": "string",
+            "enum": [
+              "country",
+              "governorate",
+              "city",
+              "district"
+            ]
+          },
+          "requires_client_confirmation": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Currency": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CatalogEntry"
+          },
+          {
+            "type": "object",
+            "required": [
+              "symbol",
+              "decimal_places"
+            ],
+            "properties": {
+              "symbol": {
+                "type": "string"
+              },
+              "decimal_places": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 6
+              }
+            }
+          }
+        ]
+      },
+      "Amenity": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CatalogEntry"
+          },
+          {
+            "type": "object",
+            "required": [
+              "category"
+            ],
+            "properties": {
+              "category": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "AttributeOption": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CatalogEntry"
+          },
+          {
+            "type": "object",
+            "required": [
+              "requires_client_confirmation"
+            ],
+            "properties": {
+              "requires_client_confirmation": {
+                "type": "boolean"
+              }
+            }
+          }
+        ]
+      },
+      "PropertyTypeAttribute": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CatalogEntry"
+          },
+          {
+            "type": "object",
+            "required": [
+              "data_type",
+              "unit",
+              "is_required",
+              "is_filterable",
+              "min_value",
+              "max_value",
+              "options"
+            ],
+            "properties": {
+              "data_type": {
+                "type": "string",
+                "enum": [
+                  "integer",
+                  "decimal",
+                  "boolean",
+                  "text",
+                  "date",
+                  "single_select",
+                  "multi_select"
+                ]
+              },
+              "unit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "is_required": {
+                "type": "boolean"
+              },
+              "is_filterable": {
+                "type": "boolean"
+              },
+              "min_value": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^-?\\d+\\.\\d{3}$"
+              },
+              "max_value": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^-?\\d+\\.\\d{3}$"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AttributeOption"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "LocationPage": {
+        "type": "object",
+        "required": [
+          "data",
+          "links",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Location"
+            }
+          },
+          "links": {
+            "type": "object",
+            "required": [
+              "first",
+              "last",
+              "prev",
+              "next"
+            ],
+            "properties": {
+              "first": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uri"
+              },
+              "last": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uri"
+              },
+              "prev": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uri"
+              },
+              "next": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uri"
+              }
+            }
+          },
+          "meta": {
+            "type": "object",
+            "required": [
+              "current_page",
+              "from",
+              "last_page",
+              "links",
+              "path",
+              "per_page",
+              "to",
+              "total"
+            ],
+            "properties": {
+              "current_page": {
+                "type": "integer"
+              },
+              "from": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "last_page": {
+                "type": "integer"
+              },
+              "links": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "url",
+                    "label",
+                    "active"
+                  ],
+                  "properties": {
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "active": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "path": {
+                "type": "string"
+              },
+              "per_page": {
+                "type": "integer"
+              },
+              "to": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "total": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      },
+      "ValidationError": {
+        "type": "object",
+        "required": [
+          "message",
+          "errors"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

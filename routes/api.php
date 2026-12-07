@@ -1,7 +1,13 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\OrganizationApplicationController;
+use App\Http\Controllers\OrganizationContextController;
+use App\Http\Controllers\OrganizationController;
+use App\Http\Controllers\OrganizationInvitationController;
+use App\Http\Controllers\OrganizationMemberController;
 use App\Http\Controllers\PropertyController;
+use App\Http\Controllers\ReferenceDataController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
@@ -22,6 +28,36 @@ Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
             ->middleware('throttle:6,1')->name('verification.send');
     });
 
+    Route::middleware('marketplace.auth')
+        ->where(['organization' => '[1-9][0-9]{0,17}', 'membership' => '[1-9][0-9]{0,17}', 'application' => '[1-9][0-9]{0,17}'])
+        ->scopeBindings()->group(function () {
+            Route::get('organizations', [OrganizationController::class, 'index']);
+            Route::post('organizations', [OrganizationApplicationController::class, 'store'])->middleware('throttle:organization-application');
+            Route::get('organizations/{organization}', [OrganizationController::class, 'show']);
+            Route::patch('organizations/{organization}', [OrganizationController::class, 'update']);
+            Route::get('organizations/{organization}/members', [OrganizationMemberController::class, 'index']);
+            Route::patch('organizations/{organization}/members/{membership}', [OrganizationMemberController::class, 'update']);
+            Route::get('organizations/{organization}/invitations', [OrganizationInvitationController::class, 'index']);
+            Route::post('organizations/{organization}/invitations', [OrganizationInvitationController::class, 'store'])->middleware('throttle:organization-invite');
+            Route::post('invitations/accept', [OrganizationInvitationController::class, 'accept'])->middleware('throttle:organization-invite-response');
+            Route::post('invitations/reject', [OrganizationInvitationController::class, 'reject'])->middleware('throttle:organization-invite-response');
+            Route::get('organization-applications', [OrganizationApplicationController::class, 'index']);
+            Route::get('admin/organization-applications', [OrganizationApplicationController::class, 'reviewQueue']);
+            Route::post('admin/organization-applications/{application}/decision', [OrganizationApplicationController::class, 'review']);
+            Route::get('me/organization-context', [OrganizationContextController::class, 'show']);
+            Route::delete('me/organization-context', [OrganizationContextController::class, 'destroy']);
+            Route::post('organizations/{organization}/switch', [OrganizationContextController::class, 'select']);
+        });
+
     Route::get('properties', [PropertyController::class, 'index']);
     Route::get('properties/{id}', [PropertyController::class, 'show'])->whereUuid('id');
+
+    Route::controller(ReferenceDataController::class)->group(function () {
+        Route::get('countries', 'countries');
+        Route::get('locations', 'locations');
+        Route::get('currencies', 'currencies');
+        Route::get('property-types', 'propertyTypes');
+        Route::get('property-types/{id}/attributes', 'propertyTypeAttributes')->whereNumber('id');
+        Route::get('amenities', 'amenities');
+    });
 });

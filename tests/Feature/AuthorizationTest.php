@@ -52,7 +52,7 @@ class AuthorizationTest extends TestCase
         $this->seed(AuthorizationSeeder::class);
 
         $this->assertDatabaseCount('permission_roles', 7);
-        $this->assertDatabaseCount('permissions', 5);
+        $this->assertDatabaseCount('permissions', count(PermissionName::cases()));
         $this->assertDatabaseMissing('permission_roles', ['name' => 'guest']);
         $this->assertSame(['marketplace.properties.update-own'], Role::findByName('property_owner', 'web')->permissions()->pluck('name')->all());
 

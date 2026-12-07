@@ -14,29 +14,17 @@ class OrganizationPolicy
 {
     public function view(User $user, Organization $organization): Response
     {
-        $membership = $this->activeMembership($user, $organization);
+        return $this->allows($user, $organization, AuthorizationPermission::ViewOrganization, ...AuthorizationRole::membershipRoles());
+    }
 
-        if (! $membership) {
-            return Response::denyAsNotFound();
-        }
-
-        return RoleAuthorization::allows($membership, AuthorizationPermission::ViewOrganization,
-            AuthorizationRole::CompanyAdmin, AuthorizationRole::CompanyEmployee, AuthorizationRole::Developer)
-            ? Response::allow()
-            : Response::deny();
+    public function update(User $user, Organization $organization): Response
+    {
+        return $this->allows($user, $organization, AuthorizationPermission::ManageOrganizationProfile, AuthorizationRole::CompanyAdmin);
     }
 
     public function manageMembers(User $user, Organization $organization): Response
     {
-        $membership = $this->activeMembership($user, $organization);
-
-        if (! $membership) {
-            return Response::denyAsNotFound();
-        }
-
-        return RoleAuthorization::allows($membership, AuthorizationPermission::ManageOrganizationMembers, AuthorizationRole::CompanyAdmin)
-            ? Response::allow()
-            : Response::deny();
+        return $this->allows($user, $organization, AuthorizationPermission::ManageOrganizationMembers, AuthorizationRole::CompanyAdmin);
     }
 
     public function manageMember(User $user, Organization $organization, OrganizationMember $target): Response
@@ -46,6 +34,19 @@ class OrganizationPolicy
         }
 
         return $this->manageMembers($user, $organization);
+    }
+
+    private function allows(User $user, Organization $organization, AuthorizationPermission $permission, AuthorizationRole ...$roles): Response
+    {
+        $membership = $this->activeMembership($user, $organization);
+
+        if (! $membership) {
+            return Response::denyAsNotFound();
+        }
+
+        return RoleAuthorization::allows($membership, $permission, ...$roles)
+            ? Response::allow()
+            : Response::deny();
     }
 
     private function activeMembership(User $user, Organization $organization): ?OrganizationMember
