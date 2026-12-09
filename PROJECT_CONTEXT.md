@@ -28,6 +28,8 @@ Store physical properties separately from their listings, and track property ava
 
 ## Legacy compatibility
 
+- Phase 05 adds authenticated physical-property management under `/api/v1/advertiser/properties`. See [the property domain and legacy upgrade guide](docs/property-domain.md) and [property OpenAPI](docs/openapi-properties.json).
+
 - Preserve the numeric `users.id` used for authentication and the unique `users.uuid` referenced by legacy real estate rows. Preserve UUID primary keys and references for existing records, including properties and locations, as well as published API identifiers used by existing clients.
 - Keep the legacy `roles` table distinct from Spatie's `permission_roles`. Reconcile legacy companies and developers with organization membership before relying on mapped records for access. Scope permission checks to active membership and avoid granting authority through unreviewed backfills.
 - Use additive migrations to introduce fields, tables, and links. Before switching callers, validate backfills on isolated data, verify counts and referential integrity, and document the mapping, rollout, and recovery steps. When separating properties from listings, account for existing property routes, media, and property-based favorites. Preserve existing behavior and IDs during the transition while enforcing the publication and privacy rules on public routes.

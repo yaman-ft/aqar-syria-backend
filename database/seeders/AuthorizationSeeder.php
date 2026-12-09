@@ -29,8 +29,10 @@ class AuthorizationSeeder extends Seeder
                         PermissionName::ViewOrganization,
                         PermissionName::ManageOrganizationProfile,
                         PermissionName::ManageOrganizationMembers,
+                        PermissionName::ManageOrganizationProperties,
                     ],
-                    RoleName::CompanyEmployee, RoleName::Developer => [PermissionName::ViewOrganization],
+                    RoleName::CompanyEmployee => [PermissionName::ViewOrganization, PermissionName::UpdateAssignedProperty],
+                    RoleName::Developer => [PermissionName::ViewOrganization, PermissionName::ManageOrganizationProperties],
                     RoleName::WebsiteAdmin => [PermissionName::AccessPlatformAdmin],
                 };
 

@@ -1,11 +1,13 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ManagePropertyController;
 use App\Http\Controllers\OrganizationApplicationController;
 use App\Http\Controllers\OrganizationContextController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\OrganizationInvitationController;
 use App\Http\Controllers\OrganizationMemberController;
+use App\Http\Controllers\PropertyAssignmentController;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\ReferenceDataController;
 use Illuminate\Support\Facades\Route;
@@ -51,6 +53,18 @@ Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
 
     Route::get('properties', [PropertyController::class, 'index']);
     Route::get('properties/{id}', [PropertyController::class, 'show'])->whereUuid('id');
+
+    Route::middleware('marketplace.auth')
+        ->where(['property' => '[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}', 'membership' => '[1-9][0-9]{0,17}'])
+        ->prefix('advertiser/properties')->group(function () {
+            Route::get('/', [ManagePropertyController::class, 'index']);
+            Route::post('/', [ManagePropertyController::class, 'store']);
+            Route::get('{property}', [ManagePropertyController::class, 'show']);
+            Route::patch('{property}', [ManagePropertyController::class, 'update']);
+            Route::delete('{property}', [ManagePropertyController::class, 'destroy']);
+            Route::put('{property}/assignments/{membership}', [PropertyAssignmentController::class, 'update']);
+            Route::delete('{property}/assignments/{membership}', [PropertyAssignmentController::class, 'destroy']);
+        });
 
     Route::controller(ReferenceDataController::class)->group(function () {
         Route::get('countries', 'countries');

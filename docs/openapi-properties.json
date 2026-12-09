@@ -1,0 +1,1295 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AqarSyriaNL Property API",
+    "version": "1.0.0",
+    "description": "Management writes use the Sanctum CSRF cookie and X-XSRF-TOKEN header. The legacy public routes omit the raw location object."
+  },
+  "paths": {
+    "/api/v1/advertiser/properties": {
+      "get": {
+        "summary": "List managed personal or organization properties",
+        "security": [
+          {
+            "spaSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30,
+              "default": 15
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ManagedProperty"
+                      }
+                    },
+                    "links": {
+                      "type": "object"
+                    },
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "SPA authentication required"
+          },
+          "403": {
+            "description": "Unverified email or insufficient access"
+          },
+          "404": {
+            "description": "Property, membership or organization unavailable in the authorized scope"
+          },
+          "419": {
+            "description": "CSRF token mismatch"
+          },
+          "422": {
+            "description": "Validation failed"
+          },
+          "429": {
+            "description": "Too many requests"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a physical property",
+        "security": [
+          {
+            "spaSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProperty"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ManagedProperty"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "SPA authentication required"
+          },
+          "403": {
+            "description": "Unverified email or insufficient access"
+          },
+          "404": {
+            "description": "Property, membership or organization unavailable in the authorized scope"
+          },
+          "419": {
+            "description": "CSRF token mismatch"
+          },
+          "422": {
+            "description": "Validation failed"
+          },
+          "429": {
+            "description": "Too many requests"
+          }
+        }
+      }
+    },
+    "/api/v1/advertiser/properties/{property}": {
+      "parameters": [
+        {
+          "name": "property",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read a managed property",
+        "security": [
+          {
+            "spaSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ManagedProperty"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "SPA authentication required"
+          },
+          "403": {
+            "description": "Unverified email or insufficient access"
+          },
+          "404": {
+            "description": "Property, membership or organization unavailable in the authorized scope"
+          },
+          "419": {
+            "description": "CSRF token mismatch"
+          },
+          "422": {
+            "description": "Validation failed"
+          },
+          "429": {
+            "description": "Too many requests"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Update a managed property",
+        "security": [
+          {
+            "spaSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProperty"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ManagedProperty"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "SPA authentication required"
+          },
+          "403": {
+            "description": "Unverified email or insufficient access"
+          },
+          "404": {
+            "description": "Property, membership or organization unavailable in the authorized scope"
+          },
+          "419": {
+            "description": "CSRF token mismatch"
+          },
+          "422": {
+            "description": "Validation failed"
+          },
+          "429": {
+            "description": "Too many requests"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Soft delete a managed property",
+        "security": [
+          {
+            "spaSession": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "401": {
+            "description": "SPA authentication required"
+          },
+          "403": {
+            "description": "Unverified email or insufficient access"
+          },
+          "404": {
+            "description": "Property, membership or organization unavailable in the authorized scope"
+          },
+          "419": {
+            "description": "CSRF token mismatch"
+          },
+          "422": {
+            "description": "Validation failed"
+          },
+          "429": {
+            "description": "Too many requests"
+          }
+        }
+      }
+    },
+    "/api/v1/advertiser/properties/{property}/assignments/{membership}": {
+      "parameters": [
+        {
+          "name": "property",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "membership",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          }
+        }
+      ],
+      "put": {
+        "summary": "Assign an eligible employee",
+        "description": "Repeating the request preserves the original assignment metadata.",
+        "security": [
+          {
+            "spaSession": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "401": {
+            "description": "SPA authentication required"
+          },
+          "403": {
+            "description": "Unverified email or insufficient access"
+          },
+          "404": {
+            "description": "Property, membership or organization unavailable in the authorized scope"
+          },
+          "419": {
+            "description": "CSRF token mismatch"
+          },
+          "422": {
+            "description": "Validation failed"
+          },
+          "429": {
+            "description": "Too many requests"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Revoke an employee assignment",
+        "security": [
+          {
+            "spaSession": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "401": {
+            "description": "SPA authentication required"
+          },
+          "403": {
+            "description": "Unverified email or insufficient access"
+          },
+          "404": {
+            "description": "Property, membership or organization unavailable in the authorized scope"
+          },
+          "419": {
+            "description": "CSRF token mismatch"
+          },
+          "422": {
+            "description": "Validation failed"
+          },
+          "429": {
+            "description": "Too many requests"
+          }
+        }
+      }
+    },
+    "/api/v1/properties": {
+      "get": {
+        "summary": "List publicly visible legacy advertisements",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30,
+              "default": 12
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sale",
+                "rent"
+              ]
+            }
+          },
+          {
+            "name": "location_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "min_price",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "max_price",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Legacy public results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LegacyPublicProperty"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "page",
+                        "has_more"
+                      ],
+                      "properties": {
+                        "page": {
+                          "type": "integer"
+                        },
+                        "has_more": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "ETag matches"
+          },
+          "422": {
+            "description": "Validation failed"
+          },
+          "429": {
+            "description": "Too many requests"
+          }
+        }
+      }
+    },
+    "/api/v1/properties/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read a publicly visible legacy advertisement",
+        "description": "The numeric area reflects the physical total area when present. Approximate coordinates use two decimal places. Exact location is omitted.",
+        "responses": {
+          "200": {
+            "description": "Legacy public detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/LegacyPublicProperty"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "ETag matches"
+          },
+          "404": {
+            "description": "Property, membership or organization unavailable in the authorized scope"
+          },
+          "429": {
+            "description": "Too many requests"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "spaSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "laravel_session",
+        "description": "Cookie name is configurable."
+      }
+    },
+    "schemas": {
+      "AttributeInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "attribute_id",
+          "value"
+        ],
+        "properties": {
+          "attribute_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number",
+                "not": {
+                  "type": "integer"
+                }
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 1
+                },
+                "minItems": 1,
+                "maxItems": 100,
+                "uniqueItems": true
+              }
+            ],
+            "description": "The catalog data type determines the shape. Decimal values may be strings. Dates use YYYY-MM-DD. Single-select uses one option ID. Multi-select uses a nonempty array of option IDs."
+          }
+        }
+      },
+      "CreateProperty": {
+        "type": "object",
+        "required": [
+          "property_type_id",
+          "location_id",
+          "total_area",
+          "location_visibility",
+          "availability_status"
+        ],
+        "properties": {
+          "property_type_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "total_area": {
+            "oneOf": [
+              {
+                "type": "number",
+                "minimum": 0.01,
+                "maximum": 9999999999.99
+              },
+              {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$"
+              }
+            ]
+          },
+          "net_area": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "maximum": 9999999999.99
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "private_address": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "private_latitude": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$"
+                  }
+                ],
+                "description": "Up to 6 decimal places."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "private_longitude": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$"
+                  }
+                ],
+                "description": "Up to 6 decimal places."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "public_address": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "public_latitude": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$"
+                  }
+                ],
+                "description": "Up to 2 decimal places."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "public_longitude": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$"
+                  }
+                ],
+                "description": "Up to 2 decimal places."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location_visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "approximate"
+            ]
+          },
+          "availability_status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "reserved",
+              "sold",
+              "rented",
+              "unavailable"
+            ]
+          },
+          "attributes": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/AttributeInput"
+            }
+          },
+          "amenity_ids": {
+            "type": "array",
+            "maxItems": 100,
+            "uniqueItems": true,
+            "items": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          "organization_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 1
+          }
+        }
+      },
+      "UpdateProperty": {
+        "type": "object",
+        "description": "Omitted fields are retained. The attributes and amenity_ids arrays replace the entire set when present. Ownership and organization cannot be changed here.",
+        "properties": {
+          "property_type_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "total_area": {
+            "oneOf": [
+              {
+                "type": "number",
+                "minimum": 0.01,
+                "maximum": 9999999999.99
+              },
+              {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$"
+              }
+            ]
+          },
+          "net_area": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "maximum": 9999999999.99
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "private_address": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "private_latitude": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$"
+                  }
+                ],
+                "description": "Up to 6 decimal places."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "private_longitude": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$"
+                  }
+                ],
+                "description": "Up to 6 decimal places."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "public_address": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "public_latitude": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$"
+                  }
+                ],
+                "description": "Up to 2 decimal places."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "public_longitude": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$"
+                  }
+                ],
+                "description": "Up to 2 decimal places."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location_visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "approximate"
+            ]
+          },
+          "availability_status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "reserved",
+              "sold",
+              "rented",
+              "unavailable"
+            ]
+          },
+          "attributes": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/AttributeInput"
+            }
+          },
+          "amenity_ids": {
+            "type": "array",
+            "maxItems": 100,
+            "uniqueItems": true,
+            "items": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          }
+        }
+      },
+      "ManagedProperty": {
+        "type": "object",
+        "required": [
+          "property_type_id",
+          "location_id",
+          "total_area",
+          "net_area",
+          "private_address",
+          "private_latitude",
+          "private_longitude",
+          "public_address",
+          "public_latitude",
+          "public_longitude",
+          "location_visibility",
+          "availability_status",
+          "attributes",
+          "amenity_ids",
+          "id",
+          "created_by",
+          "owner_user_id",
+          "organization_id",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "property_type_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 1
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "total_area": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "net_area": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "private_address": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "private_latitude": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "private_longitude": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "public_address": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "public_latitude": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "public_longitude": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "location_visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "approximate"
+            ]
+          },
+          "availability_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "available",
+                  "reserved",
+                  "sold",
+                  "rented",
+                  "unavailable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "attribute_id",
+                "data_type",
+                "value"
+              ],
+              "properties": {
+                "attribute_id": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 1
+                },
+                "value": {
+                  "oneOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number",
+                      "not": {
+                        "type": "integer"
+                      }
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1
+                      },
+                      "minItems": 1,
+                      "maxItems": 100,
+                      "uniqueItems": true
+                    }
+                  ],
+                  "description": "The catalog data type determines the shape. Decimal values may be strings. Dates use YYYY-MM-DD. Single-select uses one option ID. Multi-select uses a nonempty array of option IDs."
+                },
+                "data_type": {
+                  "type": "string",
+                  "enum": [
+                    "integer",
+                    "decimal",
+                    "boolean",
+                    "text",
+                    "date",
+                    "single_select",
+                    "multi_select"
+                  ]
+                }
+              }
+            }
+          },
+          "amenity_ids": {
+            "type": "array",
+            "maxItems": 100,
+            "uniqueItems": true,
+            "items": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_by": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 1
+          },
+          "owner_user_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 1
+          },
+          "organization_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 1
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LegacyPublicProperty": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "price",
+          "area",
+          "rooms",
+          "type",
+          "status",
+          "location_id",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "price": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "area": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "rooms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "age": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "sale",
+              "rent",
+              null
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "featured"
+            ]
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ai_estimated_price": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "public_address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "public_latitude": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "public_longitude": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -8,6 +8,7 @@ use App\Models\Property;
 use App\Models\UserProfile;
 use Database\Seeders\RealEstateSeeder;
 use Database\Seeders\ReferenceDataSeeder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -23,7 +24,7 @@ class ReferenceDataMigrationTest extends TestCase
         $this->artisan('migrate', ['--path' => $legacyMigrations])->assertSuccessful();
         $this->seed(RealEstateSeeder::class);
 
-        $property = Property::sole();
+        $property = Property::withoutGlobalScope(SoftDeletingScope::class)->sole();
         $locationId = $property->location_id;
         $profileId = DB::table('user_profiles')->insertGetId([
             'user_id' => $property->owner->id,

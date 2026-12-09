@@ -10,6 +10,6 @@ class PropertyType extends ReferenceEntry
     {
         return $this->belongsToMany(PropertyAttribute::class, 'property_type_attributes', 'property_type_id', 'attribute_id')
             ->using(PropertyTypeAttribute::class)
-            ->withPivot(['is_required', 'is_filterable', 'min_value', 'max_value', 'sort_order']);
+            ->withPivot(['is_required', 'is_visible', 'is_filterable', 'min_value', 'max_value', 'sort_order']);
     }
 }

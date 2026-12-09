@@ -1,0 +1,39 @@
+# Physical property domain
+
+The `properties` table keeps its UUID primary key. New records contain physical facts and authorization references. Price, sale or rent purpose, title and publication status from legacy advertisements remain compatibility data. A new property created through the management API has no legacy advertisement and is excluded from public endpoints.
+
+## Legacy data and rollout
+
+| Legacy source | Result |
+| --- | --- |
+| Property UUID, location UUID, original timestamps | Preserved. Media, property favorites and reviews keep their existing foreign keys. |
+| Personal row with `owner_id` | Map `users.uuid` to `users.id` in `owner_user_id`. This grants account-level management when the user has the owner permission. It conveys no evidence of legal ownership. |
+| Row linked to a legacy company | Preserve the company and user references and flag the row as unmapped. Review the company-to-organization and membership mapping before granting access. Deleting the legacy company link alone does not grant personal access. |
+| Positive legacy `area` | Copy to `total_area`. Nonpositive values remain in legacy `area` for review. Net area remains unknown. |
+| Legacy `reserved` or `sold` status | Copy to `availability_status`. All other legacy rows retain unknown availability. |
+| Legacy `type`, `rooms` and `age` | Preserve their original values. Sale or rent is advertisement purpose. The physical property type, historical build year, applicable typed room count and other attributes or amenities require review. |
+| Legacy location JSON | Preserve it in storage. Exact and approximate fields remain empty, and visibility defaults to private. The JSON is omitted from every API response. |
+| Creator, organization and net area | Unknown where the original schema did not record them. A management edit leaves the historical creator unknown. |
+
+Before upgrading, snapshot the database and rehearse the migration against an isolated copy using the production PostgreSQL version. Compare property IDs, row counts, media/favorite/review associations and unmapped rows. SQLite uses Laravel's table rebuild to relax the legacy required columns. PostgreSQL drops only the legacy `NOT NULL` requirements. Run migrations before enabling the management routes and provision the canonical roles with `php artisan db:seed --class=AuthorizationSeeder`. The seeder reconciles the full canonical permission sets. Preserve a verified backup and use a forward fix or backup recovery if reverting after writes.
+
+## Management API
+
+All paths are under `/api/v1/advertiser/properties` and require a verified active first-party SPA session. Get the Sanctum CSRF cookie before write requests. See [OpenAPI](openapi-properties.json) for the request and response schemas.
+
+| Method and suffix | Behavior |
+| --- | --- |
+| `GET /` | Paginate owned properties, or pass `organization_id` for an authorized organization. |
+| `POST /` | Create a physical property. An optional `organization_id` selects the tenant; the server sets the creator and owner. |
+| `GET /{property}` | Read an authorized property, including private location. |
+| `PATCH /{property}` | Update physical fields. Omitted arrays are retained and provided arrays replace the full corresponding set. A type change requires replacement attributes when values are stored. |
+| `DELETE /{property}` | Soft delete. Related records remain in storage. |
+| `PUT /{property}/assignments/{membership}` | Assign an active employee with the scoped assigned-property permission. Repeating the request preserves the original assignment metadata. |
+| `DELETE /{property}/assignments/{membership}` | Revoke the employee assignment. |
+
+Organization admins and developer-role memberships need the scoped management permission and active membership in an active organization. Employees need the scoped assigned-property permission and an assignment for each property they read or update. They cannot create, delete or assign properties. The database enforces that a property and its assignment refer to the same organization. Public data is served separately by the legacy `/api/v1/properties` routes.
+
+A write requires an active property type and validates its required attributes, numeric limits and active options. New properties use an active reference location. A legacy location may be retained when completing a migrated property. Each attribute is represented by `{"attribute_id": 123, "value": ...}`. Use JSON integers for integer values and option IDs, numbers or decimal strings for decimal values, JSON booleans for boolean values, strings for text and ISO dates, and nonempty lists of distinct option IDs for multi-select. Managed responses include the value's `data_type`. Decimal values are returned as strings. Cross-table composite foreign keys enforce type-to-attribute and attribute-to-option relationships independently of HTTP validation.
+
+Address and coordinate fields are optional. Supply coordinates in pairs, with up to six decimal places for exact coordinates and two for approximate coordinates. Responses serialize approximate coordinates with two decimal places. A public address must exclude the private address and be suitable for general publication. Management responses use `Cache-Control: private, no-store`. Legacy public detail omits the former `location` key, which could contain exact coordinates. Public endpoints may return the separate approximate fields only when visibility is `approximate`. The legacy numeric `area` response reflects `total_area` when available. Existing public titles and descriptions are legacy free text and should be reviewed for sensitive information before continued publication.
+

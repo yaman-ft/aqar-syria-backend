@@ -142,6 +142,8 @@ try {
     $beforeLogin = Get-CsrfToken
     $null = Invoke-Check POST /api/v1/login 200 -Token $beforeLogin -Body $login
     $null = Invoke-Check GET /api/v1/me 200
+    $null = Invoke-Check POST /api/v1/advertiser/properties 419 -Body '{}'
+    $null = Invoke-Check POST /api/v1/advertiser/properties 403 -Token (Get-CsrfToken) -Body '{}'
     $null = Invoke-Check POST /api/v1/logout 419 -Token $beforeLogin
     $beforeLogout = Get-CsrfToken
     $null = Invoke-Check POST /api/v1/logout 200 -Token $beforeLogout

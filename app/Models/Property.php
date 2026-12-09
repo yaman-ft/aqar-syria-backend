@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\PropertyAvailability;
+use App\Enums\PropertyLocationVisibility;
 use Database\Factories\PropertyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -10,12 +12,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable(['title', 'description', 'price', 'area', 'rooms', 'age', 'type', 'location'])]
 class Property extends Model
 {
     /** @use HasFactory<PropertyFactory> */
-    use HasFactory, HasUuids;
+    use HasFactory, HasUuids, SoftDeletes;
+
+    protected $hidden = ['location', 'private_address', 'private_latitude', 'private_longitude'];
 
     protected function casts(): array
     {
@@ -25,7 +30,50 @@ class Property extends Model
             'location' => 'array',
             'is_featured' => 'boolean',
             'ai_estimated_price' => 'decimal:2',
+            'total_area' => 'decimal:2',
+            'net_area' => 'decimal:2',
+            'private_latitude' => 'decimal:6',
+            'private_longitude' => 'decimal:6',
+            'public_latitude' => 'decimal:2',
+            'public_longitude' => 'decimal:2',
+            'availability_status' => PropertyAvailability::class,
+            'location_visibility' => PropertyLocationVisibility::class,
         ];
+    }
+
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class);
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function ownerUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function propertyType(): BelongsTo
+    {
+        return $this->belongsTo(PropertyType::class);
+    }
+
+    public function attributeValues(): HasMany
+    {
+        return $this->hasMany(PropertyAttributeValue::class)->orderBy('id');
+    }
+
+    public function amenities(): BelongsToMany
+    {
+        return $this->belongsToMany(Amenity::class, 'property_amenities');
+    }
+
+    public function assignees(): BelongsToMany
+    {
+        return $this->belongsToMany(OrganizationMember::class, 'property_assignments')->withTimestamps();
     }
 
     public function owner(): BelongsTo
