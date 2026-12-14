@@ -61,6 +61,6 @@ class ReferenceDataMigrationTest extends TestCase
         $this->assertTrue($profile->residenceLocation->is($property->address));
         $this->assertTrue($profile->preferredCurrency->is($currency));
         $this->getJson("/api/v1/properties?location_id={$locationId}")->assertOk()
-            ->assertJsonPath('data.0.location_id', $locationId);
+            ->assertJsonCount(0, 'data');
     }
 }

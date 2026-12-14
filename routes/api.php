@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ListingController;
 use App\Http\Controllers\ManagePropertyController;
 use App\Http\Controllers\OrganizationApplicationController;
 use App\Http\Controllers\OrganizationContextController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\OrganizationInvitationController;
 use App\Http\Controllers\OrganizationMemberController;
 use App\Http\Controllers\PropertyAssignmentController;
 use App\Http\Controllers\PropertyController;
+use App\Http\Controllers\PublicListingController;
 use App\Http\Controllers\ReferenceDataController;
 use Illuminate\Support\Facades\Route;
 
@@ -53,6 +55,32 @@ Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
 
     Route::get('properties', [PropertyController::class, 'index']);
     Route::get('properties/{id}', [PropertyController::class, 'show'])->whereUuid('id');
+
+    Route::get('listings', [PublicListingController::class, 'index']);
+    Route::get('listings/{slug}', [PublicListingController::class, 'show'])->where('slug', '[a-z0-9-]{1,160}');
+
+    Route::middleware('marketplace.auth')
+        ->where(['listing' => '[1-9][0-9]{0,17}', 'renewal' => '[1-9][0-9]{0,17}', 'membership' => '[1-9][0-9]{0,17}'])
+        ->controller(ListingController::class)->group(function () {
+            Route::prefix('advertiser/listings')->group(function () {
+                Route::get('/', 'index');
+                Route::post('/', 'store');
+                Route::get('{listing}', 'show');
+                Route::patch('{listing}', 'update');
+                Route::delete('{listing}', 'destroy');
+                Route::post('{listing}/submit', 'submit');
+                Route::post('{listing}/renew', 'renew');
+                Route::post('{listing}/{decision}', 'retire')->whereIn('decision', ['archive', 'close']);
+                Route::get('{listing}/history/{kind?}', 'history')->whereIn('kind', ['status', 'prices', 'reviews', 'renewals', 'assignments']);
+                Route::match(['PUT', 'DELETE'], '{listing}/assignments/{membership}', 'assignment');
+            });
+            Route::prefix('admin')->group(function () {
+                Route::get('listings', 'adminIndex');
+                Route::get('renewals', 'adminRenewals');
+                Route::post('listings/{listing}/{decision}', 'review')->whereIn('decision', ['approve', 'reject', 'suspend'])->name('listings.admin.review');
+                Route::post('renewals/{renewal}/{decision}', 'reviewRenewal')->whereIn('decision', ['approve', 'reject'])->name('listings.admin.renewal');
+            });
+        });
 
     Route::middleware('marketplace.auth')
         ->where(['property' => '[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}', 'membership' => '[1-9][0-9]{0,17}'])

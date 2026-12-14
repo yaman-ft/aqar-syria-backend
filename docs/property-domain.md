@@ -1,6 +1,6 @@
 # Physical property domain
 
-The `properties` table keeps its UUID primary key. New records contain physical facts and authorization references. Price, sale or rent purpose, title and publication status from legacy advertisements remain compatibility data. A new property created through the management API has no legacy advertisement and is excluded from public endpoints.
+The `properties` table keeps its UUID primary key. New records contain physical facts and authorization references. Price, sale or rent purpose, title and publication status from legacy advertisements remain compatibility data. Public visibility requires a separately approved and currently eligible listing. See the [listing lifecycle](listing-lifecycle.md).
 
 ## Legacy data and rollout
 

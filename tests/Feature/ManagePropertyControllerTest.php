@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Actions\ManageListing;
 use App\Enums\AuthorizationPermission;
 use App\Enums\AuthorizationRole;
+use App\Enums\ListingStatus;
 use App\Models\Amenity;
+use App\Models\Currency;
 use App\Models\Location;
 use App\Models\Organization;
 use App\Models\Property;
@@ -234,6 +237,8 @@ class ManagePropertyControllerTest extends TestCase
             'public_latitude' => 33.51, 'public_longitude' => 36.21, 'location_visibility' => 'approximate',
         ])->save();
         $path = '/api/v1/properties/'.$property->id;
+        $this->getJson($path)->assertNotFound();
+        $this->publishProperty($property, $owner);
 
         $this->getJson($path)->assertOk()
             ->assertJsonMissingPath('data.public_address')
@@ -255,6 +260,11 @@ class ManagePropertyControllerTest extends TestCase
         ])->assertOk();
         $this->getJson($path)->assertOk()->assertJsonPath('data.area', 130);
         $this->getJson('/api/v1/properties')->assertOk()->assertJsonPath('data.0.area', 130);
+        $this->patchJson(self::PATH.'/'.$property->id, ['availability_status' => 'sold'])->assertOk();
+        $this->assertDatabaseHas('listings', ['property_id' => $property->id, 'publication_status' => 'closed']);
+        $this->assertDatabaseHas('listing_status_history', ['new_status' => 'closed', 'changed_by' => $owner->id]);
+        $this->patchJson(self::PATH.'/'.$property->id, ['availability_status' => 'available'])->assertOk();
+        $this->getJson($path)->assertNotFound();
         $this->deleteJson(self::PATH.'/'.$property->id)->assertNoContent();
         $this->getJson($path)->assertNotFound();
         $this->getJson('/api/v1/properties')->assertOk()->assertJsonCount(0, 'data');
@@ -270,12 +280,13 @@ class ManagePropertyControllerTest extends TestCase
         ];
 
         foreach ($records as [$id, $createdAt]) {
-            Property::factory()->for($owner, 'owner')->create([
+            $property = Property::factory()->for($owner, 'owner')->create([
                 'id' => $id,
                 'owner_user_id' => $owner->id,
                 'created_at' => $createdAt,
                 'status' => 'published',
             ]);
+            $this->publishProperty($property, $owner);
         }
 
         $expected = [$records[2][0], $records[1][0], $records[0][0]];
@@ -288,7 +299,8 @@ class ManagePropertyControllerTest extends TestCase
 
     public function test_public_location_cannot_be_supplied_by_the_client(): void
     {
-        $this->actingAs($this->owner(), 'web');
+        $owner = $this->owner();
+        $this->actingAs($owner, 'web');
         $payload = $this->payload();
         $this->postJson(self::PATH, $payload + ['public_address' => 'Syria, EXACT APARTMENT ADDRESS'])
             ->assertUnprocessable()->assertJsonValidationErrors('public_address');
@@ -310,6 +322,7 @@ class ManagePropertyControllerTest extends TestCase
             'location_visibility' => 'approximate',
             'status' => 'published',
         ]);
+        $this->publishProperty($record, $owner);
         $path = '/api/v1/properties/'.$record->id;
         $this->getJson($path)->assertOk()->assertJsonPath('data.public_latitude', '33.50');
         $this->getJson('/api/v1/properties')->assertOk()->assertJsonPath('data.0.public_longitude', '36.20');
@@ -323,6 +336,21 @@ class ManagePropertyControllerTest extends TestCase
         $user->assignRole(AuthorizationRole::PropertyOwner);
 
         return $user;
+    }
+
+    private function publishProperty(Property $property, User $owner): void
+    {
+        $property->forceFill(['owner_user_id' => $owner->id, 'availability_status' => 'available'])->save();
+        $reviewer = User::factory()->create();
+        $reviewer->assignRole(AuthorizationRole::WebsiteAdmin);
+        $action = app(ManageListing::class);
+        $draft = $action->create($owner, [
+            'property_id' => $property->id, 'title' => 'Reviewed title', 'description' => 'Reviewed description',
+            'purpose' => 'sale', 'advertiser_relationship' => 'owner', 'price' => '120.00',
+            'currency_id' => Currency::query()->active()->firstOrFail()->id,
+        ]);
+        $action->submit($owner, $draft);
+        $action->moderate($reviewer, $draft, ListingStatus::Published, 'Reviewed.');
     }
 
     private function payload(): array

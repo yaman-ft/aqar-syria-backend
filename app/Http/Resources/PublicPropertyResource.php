@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\PropertyLocationVisibility;
+use App\Models\Property;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -10,28 +11,38 @@ class PublicPropertyResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        $center = $this->location_visibility === PropertyLocationVisibility::Approximate ? $this->address : null;
-        $showCenter = $center !== null && ($this->private_latitude === null
-            || $center->public_center_latitude != $this->private_latitude
-            || $center->public_center_longitude != $this->private_longitude);
+        $listing = $this->listings->first();
 
         return [
             'id' => $this->id,
-            'price' => $this->price,
+            'price' => $listing->price,
+            'currency_id' => $listing->currency_id,
             'area' => $this->total_area === null ? $this->area : (float) $this->total_area,
             'rooms' => $this->rooms,
-            'type' => $this->type,
-            'status' => $this->status,
+            'type' => $listing->purpose,
+            'status' => $listing->publication_status,
             'location_id' => $this->location_id,
-            'updated_at' => $this->updated_at,
+            'updated_at' => $listing->updated_at,
             ...$this->when($request->route('id') !== null, fn () => [
                 'age' => $this->age,
                 'ai_estimated_price' => $this->ai_estimated_price,
             ], []),
-            ...$this->when($showCenter, fn () => [
-                'public_latitude' => $center->public_center_latitude,
-                'public_longitude' => $center->public_center_longitude,
-            ], []),
+            ...self::locationFields($this->resource),
+        ];
+    }
+
+    public static function locationFields(Property $property): array
+    {
+        $center = $property->location_visibility === PropertyLocationVisibility::Approximate ? $property->trustedPublicCenter : null;
+        if ($center === null || ($property->private_latitude !== null
+            && $center->public_center_latitude == $property->private_latitude
+            && $center->public_center_longitude == $property->private_longitude)) {
+            return [];
+        }
+
+        return [
+            'public_latitude' => $center->public_center_latitude,
+            'public_longitude' => $center->public_center_longitude,
         ];
     }
 }

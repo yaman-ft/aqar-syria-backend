@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\LocationType;
-use App\Enums\PropertyAvailability;
 use App\Http\Resources\PublicPropertyResource;
 use App\Models\Property;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class PropertyController extends Controller
 {
@@ -19,59 +18,55 @@ class PropertyController extends Controller
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:30'],
             'type' => ['sometimes', 'in:sale,rent'],
             'location_id' => ['sometimes', 'uuid'],
-            'min_price' => ['sometimes', 'numeric', 'min:0'],
-            'max_price' => ['sometimes', 'numeric', 'min:0'],
+            'currency_id' => ['required_with:min_price,max_price', 'integer', 'min:1', 'max:999999999999999999'],
+            'min_price' => ['bail', 'sometimes', 'numeric', 'decimal:0,2', 'between:0,999999999999.99'],
+            'max_price' => ['bail', 'sometimes', 'numeric', 'decimal:0,2', 'between:0,999999999999.99'],
         ]);
-        $query = $this->publicProperties();
-        foreach (['type', 'location_id'] as $field) {
-            if (isset($filters[$field])) {
-                $query->where($field, $filters[$field]);
-            }
-        }
-        if (isset($filters['min_price'])) {
-            $query->where('price', '>=', $filters['min_price']);
-        }
-        if (isset($filters['max_price'])) {
-            $query->where('price', '<=', $filters['max_price']);
+        if (isset($filters['min_price'], $filters['max_price']) && $filters['min_price'] > $filters['max_price']) {
+            throw ValidationException::withMessages(['max_price' => 'The maximum price must be at least the minimum price.']);
         }
 
-        $page = $query->orderByRaw('created_at DESC NULLS LAST')->orderByDesc('id')->simplePaginate($filters['per_page'] ?? 12, [
-            'id', 'title', 'price', 'area', 'total_area', 'rooms', 'type', 'status', 'location_id', 'updated_at',
-            'location_visibility', 'private_latitude', 'private_longitude',
-        ], 'page', $filters['page'] ?? 1);
+        $query = $this->publicProperties($filters);
+        if (isset($filters['location_id'])) {
+            $query->where('location_id', $filters['location_id']);
+        }
 
-        return $this->respond($request, [
-            'data' => PublicPropertyResource::collection($page->getCollection())->resolve($request),
+        $page = $query->orderByRaw('created_at DESC NULLS LAST')->orderByDesc('id')
+            ->simplePaginate($filters['per_page'] ?? 12, ['*'], 'page', $filters['page'] ?? 1);
+        $items = $page->getCollection()->filter(fn (Property $property) => $property->listings->isNotEmpty())->values();
+
+        return response()->json([
+            'data' => PublicPropertyResource::collection($items)->resolve($request),
             'meta' => ['page' => $page->currentPage(), 'has_more' => $page->hasMorePages()],
-        ]);
+        ])->header('Cache-Control', 'no-store');
     }
 
     public function show(Request $request, string $id): JsonResponse
     {
         $property = $this->publicProperties()->findOrFail($id);
+        abort_if($property->listings->isEmpty(), 404);
 
-        return $this->respond($request, ['data' => PublicPropertyResource::make($property)->resolve($request)]);
+        return response()->json(['data' => PublicPropertyResource::make($property)->resolve($request)])
+            ->header('Cache-Control', 'no-store');
     }
 
-    private function publicProperties(): Builder
+    private function publicProperties(array $filters = []): Builder
     {
-        return Property::query()->with(['address' => fn ($location) => $location->publicReference()
-            ->whereIn('location_type', [LocationType::District->value, LocationType::City->value])
-            ->where('requires_client_confirmation', false)
-            ->whereBetween('public_center_latitude', [-90, 90])
-            ->whereBetween('public_center_longitude', [-180, 180])])
-            ->whereNotNull('title')->whereIn('status', ['published', 'featured'])
-            ->where(fn (Builder $query) => $query->whereNull('availability_status')
-                ->orWhere('availability_status', PropertyAvailability::Available->value));
-    }
+        $visible = function ($query) use ($filters): void {
+            $query->publiclyVisible();
+            foreach (['type' => ['purpose', '='], 'currency_id' => ['currency_id', '='], 'min_price' => ['price', '>='], 'max_price' => ['price', '<=']] as $filter => [$column, $operator]) {
+                if (isset($filters[$filter])) {
+                    $query->where($column, $operator, $filters[$filter]);
+                }
+            }
+        };
 
-    private function respond(Request $request, array $payload): JsonResponse
-    {
-        $response = response()->json($payload);
-        $response->setEtag(hash('sha256', $response->getContent()));
-        $response->headers->set('Cache-Control', 'public, max-age=0, must-revalidate');
-        $response->isNotModified($request);
-
-        return $response;
+        return Property::query()->whereHas('listings', $visible)->with([
+            'trustedPublicCenter',
+            'listings' => function ($listings) use ($visible): void {
+                $visible($listings);
+                $listings->latest('published_at')->latest('id')->limit(1);
+            },
+        ]);
     }
 }

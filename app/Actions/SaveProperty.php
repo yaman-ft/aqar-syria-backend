@@ -20,6 +20,8 @@ class SaveProperty
 {
     public const RELATIONS = ['attributeValues.selectedOptions', 'amenities'];
 
+    public function __construct(private ManageListing $listings) {}
+
     public function execute(User $user, array $data, ?Property $existing = null): Property
     {
         return DB::transaction(function () use ($user, $data, $existing): Property {
@@ -64,6 +66,9 @@ class SaveProperty
                 $property->attributeValues()->delete();
             }
             $property->save();
+            if ($existing !== null && $property->wasChanged('availability_status')) {
+                $this->listings->closeForAvailability($property, $user);
+            }
 
             if ($replaceAttributes) {
                 foreach ($values as [$fields, $options]) {

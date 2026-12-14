@@ -3,7 +3,7 @@
   "info": {
     "title": "AqarSyriaNL Property API",
     "version": "1.0.0",
-    "description": "Management writes use the Sanctum CSRF cookie and X-XSRF-TOKEN header. The legacy public routes omit the raw location object."
+    "description": "Management writes use the Sanctum CSRF cookie and X-XSRF-TOKEN header. Legacy UUID public reads project approved, currently visible listings."
   },
   "paths": {
     "/api/v1/advertiser/properties": {
@@ -385,7 +385,7 @@
     "/api/v1/properties": {
       "get": {
         "summary": "List publicly visible legacy advertisements",
-        "description": "Ordered by creation time descending, with null timestamps last and UUID descending for ties. Legacy text is withheld. Approximate coordinates are emitted only from a confirmed active city or district reference center.",
+        "description": "Reads the latest eligible linked advertisement under the shared listing visibility rules. Legacy text and exact location are withheld. Public coordinates use a confirmed reference center. Responses use Cache-Control: no-store.",
         "parameters": [
           {
             "name": "page",
@@ -428,17 +428,32 @@
           {
             "name": "min_price",
             "in": "query",
+            "description": "Use a decimal value with up to two fractional digits.",
             "schema": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0,
+              "maximum": 999999999999.99
             }
           },
           {
             "name": "max_price",
             "in": "query",
+            "description": "Use a decimal value with up to two fractional digits. The maximum must be at least the minimum when both are supplied.",
             "schema": {
               "type": "number",
-              "minimum": 0
+              "minimum": 0,
+              "maximum": 999999999999.99
+            }
+          },
+          {
+            "name": "currency_id",
+            "in": "query",
+            "required": false,
+            "description": "Required with min_price or max_price.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "format": "int64"
             }
           }
         ],
@@ -480,9 +495,6 @@
               }
             }
           },
-          "304": {
-            "description": "ETag matches"
-          },
           "422": {
             "description": "Validation failed"
           },
@@ -506,7 +518,7 @@
       ],
       "get": {
         "summary": "Read a publicly visible legacy advertisement",
-        "description": "The numeric area reflects the physical total area when present. Approximate coordinates use two decimal places. Exact location is omitted. Legacy text is withheld. Approximate coordinates are emitted only from a confirmed active city or district reference center.",
+        "description": "Reads the latest eligible linked advertisement under the shared listing visibility rules. Legacy text and exact location are withheld. Public coordinates use a confirmed reference center. Responses use Cache-Control: no-store.",
         "responses": {
           "200": {
             "description": "Legacy public detail",
@@ -525,9 +537,6 @@
                 }
               }
             }
-          },
-          "304": {
-            "description": "ETag matches"
           },
           "404": {
             "description": "Property, membership or organization unavailable in the authorized scope"
@@ -1079,7 +1088,8 @@
           "type",
           "status",
           "location_id",
-          "updated_at"
+          "updated_at",
+          "currency_id"
         ],
         "properties": {
           "id": {
@@ -1124,8 +1134,7 @@
           "status": {
             "type": "string",
             "enum": [
-              "published",
-              "featured"
+              "published"
             ]
           },
           "location_id": {
@@ -1153,6 +1162,10 @@
               "string",
               "null"
             ]
+          },
+          "currency_id": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       }

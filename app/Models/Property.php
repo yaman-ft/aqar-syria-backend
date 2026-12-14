@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\LocationType;
 use App\Enums\PropertyAvailability;
 use App\Enums\PropertyLocationVisibility;
 use Database\Factories\PropertyFactory;
@@ -99,6 +100,20 @@ class Property extends Model
     public function address(): BelongsTo
     {
         return $this->belongsTo(Location::class, 'location_id');
+    }
+
+    public function trustedPublicCenter(): BelongsTo
+    {
+        return $this->belongsTo(Location::class, 'location_id')->publicReference()
+            ->whereIn('location_type', [LocationType::District->value, LocationType::City->value])
+            ->where('requires_client_confirmation', false)
+            ->whereBetween('public_center_latitude', [-90, 90])
+            ->whereBetween('public_center_longitude', [-180, 180]);
+    }
+
+    public function listings(): HasMany
+    {
+        return $this->hasMany(Listing::class);
     }
 
     public function media(): HasMany
