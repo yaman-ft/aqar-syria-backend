@@ -17,7 +17,7 @@ class PropertyAssignmentController extends Controller
     public function update(Request $request, Property $property, string $membership): Response
     {
         DB::transaction(function () use ($request, $property, $membership): void {
-            $locked = Property::query()->lockForUpdate()->findOrFail($property->id);
+            $locked = $property->lockForMutation();
             Gate::authorize('assign', $locked);
             $employee = $this->member($locked, $membership);
             abort_unless($employee->membership_status === OrganizationMember::ACTIVE
@@ -37,7 +37,7 @@ class PropertyAssignmentController extends Controller
     public function destroy(Property $property, string $membership): Response
     {
         DB::transaction(function () use ($property, $membership): void {
-            $locked = Property::query()->lockForUpdate()->findOrFail($property->id);
+            $locked = $property->lockForMutation();
             Gate::authorize('assign', $locked);
             $locked->assignees()->detach($this->member($locked, $membership)->id);
         }, attempts: 3);

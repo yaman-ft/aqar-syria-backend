@@ -22,6 +22,16 @@ class Property extends Model
 
     protected $hidden = ['location', 'private_address', 'private_latitude', 'private_longitude'];
 
+    public function lockForMutation(): self
+    {
+        // Membership writers take the organization lock before changing scoped access.
+        if ($this->organization_id !== null) {
+            Organization::query()->lockForUpdate()->findOrFail($this->organization_id);
+        }
+
+        return self::query()->lockForUpdate()->findOrFail($this->id);
+    }
+
     protected function casts(): array
     {
         return [

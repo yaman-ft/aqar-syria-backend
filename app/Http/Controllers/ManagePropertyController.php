@@ -25,7 +25,7 @@ class ManagePropertyController extends Controller
         ]);
         $organization = isset($filters['organization_id']) ? Organization::findOrFail($filters['organization_id']) : null;
         $properties = $policy->visibleProperties($request->user(), $organization)
-            ->with(SaveProperty::RELATIONS)->orderByDesc('id')
+            ->with(SaveProperty::RELATIONS)->orderByRaw('created_at DESC NULLS LAST')->orderByDesc('id')
             ->simplePaginate($filters['per_page'] ?? 15)->withQueryString();
 
         return ManagedPropertyResource::collection($properties)->response()->header('Cache-Control', 'private, no-store');
@@ -53,7 +53,7 @@ class ManagePropertyController extends Controller
     public function destroy(Property $property): Response
     {
         DB::transaction(function () use ($property): void {
-            $locked = Property::query()->lockForUpdate()->findOrFail($property->id);
+            $locked = $property->lockForMutation();
             Gate::authorize('delete', $locked);
             $locked->delete();
         }, attempts: 3);

@@ -37,3 +37,16 @@ A write requires an active property type and validates its required attributes, 
 
 Address and coordinate fields are optional. Supply coordinates in pairs, with up to six decimal places for exact coordinates and two for approximate coordinates. Responses serialize approximate coordinates with two decimal places. A public address must exclude the private address and be suitable for general publication. Management responses use `Cache-Control: private, no-store`. Legacy public detail omits the former `location` key, which could contain exact coordinates. Public endpoints may return the separate approximate fields only when visibility is `approximate`. The legacy numeric `area` response reflects `total_area` when available. Existing public titles and descriptions are legacy free text and should be reviewed for sensitive information before continued publication.
 
+
+## Phase 05 review
+
+Management and public lists order by created_at descending, then UUID descending, with null timestamps last. The UUID makes ties deterministic. Offset pagination can still shift when records are inserted or removed between requests.
+
+Organization property writes take the organization row lock before the property row lock, then authorize with current membership and assignment data. Organization creation of a property takes the organization lock before authorization. The membership management action uses the same organization lock when suspending members or changing their roles. This serializes writes within one organization. Direct changes to global role definitions, account state, or database rows outside this locking convention can still race with an in-flight request. Concurrent writes to the same field still use the last successful write.
+
+## Decisions pending approval
+
+- Employee availability. Assigned employees with the existing update permission can change availability, which can affect public legacy visibility. Confirm whether to retain this permission or introduce distinct availability permissions and transition rules.
+- Approximate location. The API currently accepts a separate client-supplied coordinate pair, checks two decimal places and rejects equality with the private pair. Confirm whether to use a server-generated area marker or another approved method, and whether to publish free-text public addresses. Decimal precision alone provides no anonymity guarantee.
+- Public legacy text. Titles and detail descriptions can carry contact details or precise addresses. Review actual content before public rollout. Approve whether to withhold unreviewed text, replace it with reviewed text, or approve records individually.
+- Listing migration. Agree which legacy advertisements qualify, how publication timestamps and currencies are established, and when consumers switch. Rehearse a UUID mapping and preserve dependent records. Both list and detail must use the same eligibility predicate once they read listings, requiring published state, allowed availability, and expires_at greater than the current UTC instant. Keep legacy eligibility explicit until the cutover.

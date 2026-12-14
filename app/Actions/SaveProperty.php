@@ -25,9 +25,9 @@ class SaveProperty
         return DB::transaction(function () use ($user, $data, $existing): Property {
             if ($existing === null) {
                 $organization = isset($data['organization_id'])
-                    ? Organization::findOrFail($data['organization_id'])
+                    ? Organization::query()->lockForUpdate()->findOrFail($data['organization_id'])
                     : null;
-                Gate::authorize('create', [Property::class, $organization]);
+                Gate::forUser($user)->authorize('create', [Property::class, $organization]);
                 $property = new Property;
                 $property->forceFill([
                     'created_by' => $user->id,
@@ -35,8 +35,8 @@ class SaveProperty
                     'organization_id' => $organization?->id,
                 ]);
             } else {
-                $property = Property::query()->lockForUpdate()->findOrFail($existing->id);
-                Gate::authorize('update', $property);
+                $property = $existing->lockForMutation();
+                Gate::forUser($user)->authorize('update', $property);
             }
 
             $previousType = $property->property_type_id;

@@ -167,9 +167,12 @@ class ManagePropertyControllerTest extends TestCase
 
         $membership->update(['membership_status' => 'suspended']);
         $this->getJson($path)->assertNotFound();
+        $this->patchJson($path, ['availability_status' => 'available'])->assertNotFound();
         $membership->update(['membership_status' => 'active']);
         Role::findByName(AuthorizationRole::CompanyEmployee->value)->revokePermissionTo(AuthorizationPermission::UpdateAssignedProperty);
         $this->getJson($path)->assertForbidden();
+        $this->patchJson($path, ['availability_status' => 'available'])->assertForbidden();
+        $this->assertDatabaseHas('properties', ['id' => $id, 'availability_status' => 'reserved']);
         $this->getJson(self::PATH.'?organization_id='.$first->id)->assertForbidden();
         $this->actingAs($admin, 'web')->deleteJson($assignment)->assertNoContent();
         $this->assertDatabaseMissing('property_assignments', ['property_id' => $id]);
@@ -239,6 +242,32 @@ class ManagePropertyControllerTest extends TestCase
         $this->deleteJson(self::PATH.'/'.$property->id)->assertNoContent();
         $this->getJson($path)->assertNotFound();
         $this->getJson('/api/v1/properties')->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_property_lists_order_by_creation_time_then_uuid(): void
+    {
+        $owner = $this->owner();
+        $records = [
+            ['ffffffff-ffff-4fff-8fff-ffffffffffff', '2026-01-01 10:00:00'],
+            ['10000000-0000-4000-8000-000000000001', '2026-01-02 10:00:00'],
+            ['10000000-0000-4000-8000-000000000002', '2026-01-02 10:00:00'],
+        ];
+
+        foreach ($records as [$id, $createdAt]) {
+            Property::factory()->for($owner, 'owner')->create([
+                'id' => $id,
+                'owner_user_id' => $owner->id,
+                'created_at' => $createdAt,
+                'status' => 'published',
+            ]);
+        }
+
+        $expected = [$records[2][0], $records[1][0], $records[0][0]];
+        $public = $this->getJson('/api/v1/properties')->assertOk()->json('data');
+        $managed = $this->actingAs($owner, 'web')->getJson(self::PATH)->assertOk()->json('data');
+
+        $this->assertSame($expected, array_column($public, 'id'));
+        $this->assertSame($expected, array_column($managed, 'id'));
     }
 
     public function test_public_address_cannot_include_the_private_address_and_coordinates_round_trip(): void

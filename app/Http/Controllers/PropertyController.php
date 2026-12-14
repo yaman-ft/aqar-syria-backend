@@ -34,7 +34,7 @@ class PropertyController extends Controller
             $query->where('price', '<=', $filters['max_price']);
         }
 
-        $page = $query->orderByDesc('id')->simplePaginate($filters['per_page'] ?? 12, [
+        $page = $query->orderByRaw('created_at DESC NULLS LAST')->orderByDesc('id')->simplePaginate($filters['per_page'] ?? 12, [
             'id', 'title', 'price', 'area', 'total_area', 'rooms', 'type', 'status', 'location_id', 'updated_at',
             'location_visibility', 'public_address', 'public_latitude', 'public_longitude',
         ], 'page', $filters['page'] ?? 1);

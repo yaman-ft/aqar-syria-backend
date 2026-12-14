@@ -9,6 +9,7 @@
     "/api/v1/advertiser/properties": {
       "get": {
         "summary": "List managed personal or organization properties",
+        "description": "Ordered by creation time descending, with null timestamps last and UUID descending for ties.",
         "security": [
           {
             "spaSession": []
@@ -384,6 +385,7 @@
     "/api/v1/properties": {
       "get": {
         "summary": "List publicly visible legacy advertisements",
+        "description": "Ordered by creation time descending, with null timestamps last and UUID descending for ties.",
         "parameters": [
           {
             "name": "page",
