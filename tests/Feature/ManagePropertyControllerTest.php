@@ -153,6 +153,17 @@ class ManagePropertyControllerTest extends TestCase
         $path = self::PATH.'/'.$id;
         $assignment = "{$path}/assignments/{$membership->id}";
         $this->putJson("{$path}/assignments/{$foreign->id}")->assertNotFound();
+        try {
+            DB::transaction(fn () => DB::table('property_assignments')->insert([
+                'property_id' => $id,
+                'organization_id' => $first->id,
+                'organization_member_id' => $foreign->id,
+                'assigned_by' => $admin->id,
+            ]));
+            $this->fail('The database must reject a cross-organization assignment.');
+        } catch (QueryException $exception) {
+            $this->assertContains($exception->errorInfo[0], ['23000', '23503']);
+        }
 
         $this->actingAs($employee, 'web')->getJson($path)->assertNotFound();
         $this->getJson(self::PATH.'?organization_id='.$first->id)->assertOk()->assertJsonCount(0, 'data');
@@ -161,6 +172,9 @@ class ManagePropertyControllerTest extends TestCase
         $this->assertDatabaseHas('property_assignments', ['property_id' => $id, 'assigned_by' => $admin->id]);
         $this->actingAs($employee, 'web')->getJson($path)->assertOk();
         $this->getJson(self::PATH.'?organization_id='.$first->id)->assertOk()->assertJsonPath('data.0.id', $id);
+        $this->patchJson($path, ['availability_status' => 'reserved'])->assertForbidden();
+        $this->patchJson($path, ['net_area' => 95])->assertOk();
+        $membership->givePermissionTo(AuthorizationPermission::UpdateAssignedPropertyAvailability);
         $this->patchJson($path, ['availability_status' => 'reserved'])->assertOk();
         $this->deleteJson($path)->assertForbidden();
         $this->postJson(self::PATH, $this->payload() + ['organization_id' => $first->id])->assertForbidden();
@@ -222,8 +236,10 @@ class ManagePropertyControllerTest extends TestCase
         $path = '/api/v1/properties/'.$property->id;
 
         $this->getJson($path)->assertOk()
-            ->assertJsonPath('data.public_address', 'Damascus district')
-            ->assertJsonPath('data.public_latitude', '33.51')
+            ->assertJsonMissingPath('data.public_address')
+            ->assertJsonMissingPath('data.public_latitude')
+            ->assertJsonMissingPath('data.title')
+            ->assertJsonMissingPath('data.description')
             ->assertJsonMissingPath('data.location')
             ->assertJsonMissingPath('data.private_address')
             ->assertJsonMissingPath('data.private_latitude');
@@ -270,7 +286,7 @@ class ManagePropertyControllerTest extends TestCase
         $this->assertSame($expected, array_column($managed, 'id'));
     }
 
-    public function test_public_address_cannot_include_the_private_address_and_coordinates_round_trip(): void
+    public function test_public_location_cannot_be_supplied_by_the_client(): void
     {
         $this->actingAs($this->owner(), 'web');
         $payload = $this->payload();
@@ -283,11 +299,22 @@ class ManagePropertyControllerTest extends TestCase
             'public_latitude' => 33.51, 'public_longitude' => 36.22,
         ]))->assertUnprocessable()->assertJsonValidationErrors('public_latitude');
 
-        $property = $this->postJson(self::PATH, $payload + ['public_latitude' => 33.51, 'public_longitude' => 36.22])
-            ->assertCreated()->json('data');
-        $this->patchJson(self::PATH.'/'.$property['id'], [
-            'public_latitude' => $property['public_latitude'], 'public_longitude' => $property['public_longitude'],
-        ])->assertOk()->assertJsonPath('data.public_latitude', '33.51');
+        $location = Location::query()->publicReference()->where('location_type', 'district')->firstOrFail();
+        $location->forceFill([
+            'requires_client_confirmation' => false,
+            'public_center_latitude' => 33.50,
+            'public_center_longitude' => 36.20,
+        ])->save();
+        $record = Property::factory()->create([
+            'location_id' => $location->id,
+            'location_visibility' => 'approximate',
+            'status' => 'published',
+        ]);
+        $path = '/api/v1/properties/'.$record->id;
+        $this->getJson($path)->assertOk()->assertJsonPath('data.public_latitude', '33.50');
+        $this->getJson('/api/v1/properties')->assertOk()->assertJsonPath('data.0.public_longitude', '36.20');
+        $location->forceFill(['requires_client_confirmation' => true])->save();
+        $this->getJson($path)->assertOk()->assertJsonMissingPath('data.public_latitude');
     }
 
     private function owner(): User

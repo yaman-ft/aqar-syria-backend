@@ -49,6 +49,21 @@ class PropertyPolicy
         return $this->access($user, $property);
     }
 
+    public function updateAvailability(User $user, Property $property): Response
+    {
+        $access = $this->update($user, $property);
+        if ($access->denied() || $property->organization_id === null) {
+            return $access;
+        }
+
+        $membership = $this->membership($user, $property->organization);
+
+        return $membership !== null && ($this->manages($membership)
+            || $membership->permissions()->where('name', Permission::UpdateAssignedPropertyAvailability->value)
+                ->where('guard_name', Role::GUARD)->exists())
+            ? Response::allow() : Response::deny();
+    }
+
     public function assign(User $user, Property $property): Response
     {
         return $property->organization_id === null ? Response::denyAsNotFound() : $this->access($user, $property);

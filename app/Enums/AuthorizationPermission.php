@@ -11,13 +11,14 @@ enum AuthorizationPermission: string
     case ManageOrganizationMembers = 'organization.members.manage';
     case ManageOrganizationProperties = 'organization.properties.manage';
     case UpdateAssignedProperty = 'organization.properties.update-assigned';
+    case UpdateAssignedPropertyAvailability = 'organization.properties.update-assigned-availability';
     case AccessPlatformAdmin = 'platform.admin.access';
 
     public function isOrganizationScoped(): bool
     {
         return match ($this) {
             self::ViewOrganization, self::ManageOrganizationProfile, self::ManageOrganizationMembers,
-            self::ManageOrganizationProperties, self::UpdateAssignedProperty => true,
+            self::ManageOrganizationProperties, self::UpdateAssignedProperty, self::UpdateAssignedPropertyAvailability => true,
             default => false,
         };
     }

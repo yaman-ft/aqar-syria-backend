@@ -37,6 +37,9 @@ class SaveProperty
             } else {
                 $property = $existing->lockForMutation();
                 Gate::forUser($user)->authorize('update', $property);
+                if (array_key_exists('availability_status', $data)) {
+                    Gate::forUser($user)->authorize('updateAvailability', $property);
+                }
             }
 
             $previousType = $property->property_type_id;
@@ -96,20 +99,8 @@ class SaveProperty
             $errors['net_area'] = 'The net area must be at most the total area.';
         }
 
-        foreach (['private', 'public'] as $visibility) {
-            if (($property->{"{$visibility}_latitude"} === null) !== ($property->{"{$visibility}_longitude"} === null)) {
-                $errors["{$visibility}_latitude"] = 'Supply both coordinates or clear both.';
-            }
-        }
-
-        if ($property->public_latitude !== null && $property->private_latitude !== null
-            && $property->public_latitude == $property->private_latitude
-            && $property->public_longitude == $property->private_longitude) {
-            $errors['public_latitude'] = 'Public coordinates must differ from the exact coordinates.';
-        }
-        if ($property->private_address !== null && $property->public_address !== null
-            && str_contains(mb_strtolower($property->public_address), mb_strtolower($property->private_address))) {
-            $errors['public_address'] = 'The public address must not contain the exact address.';
+        if (($property->private_latitude === null) !== ($property->private_longitude === null)) {
+            $errors['private_latitude'] = 'Supply both coordinates or clear both.';
         }
 
         if ($errors !== []) {

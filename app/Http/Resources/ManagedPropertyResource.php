@@ -22,9 +22,6 @@ class ManagedPropertyResource extends JsonResource
             'private_address' => $this->private_address,
             'private_latitude' => $this->private_latitude,
             'private_longitude' => $this->private_longitude,
-            'public_address' => $this->public_address,
-            'public_latitude' => $this->public_latitude,
-            'public_longitude' => $this->public_longitude,
             'location_visibility' => $this->location_visibility?->value,
             'availability_status' => $this->availability_status?->value,
             'attributes' => $this->attributeValues->map(fn (PropertyAttributeValue $value) => [

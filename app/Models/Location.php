@@ -27,6 +27,8 @@ class Location extends ReferenceEntry
             ...parent::casts(),
             'location_type' => LocationType::class,
             'requires_client_confirmation' => 'boolean',
+            'public_center_latitude' => 'decimal:2',
+            'public_center_longitude' => 'decimal:2',
         ];
     }
 

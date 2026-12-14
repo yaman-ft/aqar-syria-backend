@@ -385,7 +385,7 @@
     "/api/v1/properties": {
       "get": {
         "summary": "List publicly visible legacy advertisements",
-        "description": "Ordered by creation time descending, with null timestamps last and UUID descending for ties.",
+        "description": "Ordered by creation time descending, with null timestamps last and UUID descending for ties. Legacy text is withheld. Approximate coordinates are emitted only from a confirmed active city or district reference center.",
         "parameters": [
           {
             "name": "page",
@@ -506,7 +506,7 @@
       ],
       "get": {
         "summary": "Read a publicly visible legacy advertisement",
-        "description": "The numeric area reflects the physical total area when present. Approximate coordinates use two decimal places. Exact location is omitted.",
+        "description": "The numeric area reflects the physical total area when present. Approximate coordinates use two decimal places. Exact location is omitted. Legacy text is withheld. Approximate coordinates are emitted only from a confirmed active city or district reference center.",
         "responses": {
           "200": {
             "description": "Legacy public detail",
@@ -696,55 +696,6 @@
               }
             ]
           },
-          "public_address": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "maxLength": 500
-          },
-          "public_latitude": {
-            "anyOf": [
-              {
-                "oneOf": [
-                  {
-                    "type": "number",
-                    "minimum": -90,
-                    "maximum": 90
-                  },
-                  {
-                    "type": "string",
-                    "pattern": "^-?\\d+(\\.\\d+)?$"
-                  }
-                ],
-                "description": "Up to 2 decimal places."
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "public_longitude": {
-            "anyOf": [
-              {
-                "oneOf": [
-                  {
-                    "type": "number",
-                    "minimum": -180,
-                    "maximum": 180
-                  },
-                  {
-                    "type": "string",
-                    "pattern": "^-?\\d+(\\.\\d+)?$"
-                  }
-                ],
-                "description": "Up to 2 decimal places."
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "location_visibility": {
             "type": "string",
             "enum": [
@@ -791,7 +742,7 @@
       },
       "UpdateProperty": {
         "type": "object",
-        "description": "Omitted fields are retained. The attributes and amenity_ids arrays replace the entire set when present. Ownership and organization cannot be changed here.",
+        "description": "Omitted fields are retained. The attributes and amenity_ids arrays replace the entire set when present. Ownership and organization cannot be changed here. Availability updates by assigned employees require a separate membership permission. Public location fields are server-controlled.",
         "properties": {
           "property_type_id": {
             "type": "integer",
@@ -884,55 +835,6 @@
               }
             ]
           },
-          "public_address": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "maxLength": 500
-          },
-          "public_latitude": {
-            "anyOf": [
-              {
-                "oneOf": [
-                  {
-                    "type": "number",
-                    "minimum": -90,
-                    "maximum": 90
-                  },
-                  {
-                    "type": "string",
-                    "pattern": "^-?\\d+(\\.\\d+)?$"
-                  }
-                ],
-                "description": "Up to 2 decimal places."
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "public_longitude": {
-            "anyOf": [
-              {
-                "oneOf": [
-                  {
-                    "type": "number",
-                    "minimum": -180,
-                    "maximum": 180
-                  },
-                  {
-                    "type": "string",
-                    "pattern": "^-?\\d+(\\.\\d+)?$"
-                  }
-                ],
-                "description": "Up to 2 decimal places."
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "location_visibility": {
             "type": "string",
             "enum": [
@@ -979,9 +881,6 @@
           "private_address",
           "private_latitude",
           "private_longitude",
-          "public_address",
-          "public_latitude",
-          "public_longitude",
           "location_visibility",
           "availability_status",
           "attributes",
@@ -1032,25 +931,6 @@
             ]
           },
           "private_longitude": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "public_address": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "maxLength": 500
-          },
-          "public_latitude": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "public_longitude": {
             "type": [
               "string",
               "null"
@@ -1193,7 +1073,6 @@
         "type": "object",
         "required": [
           "id",
-          "title",
           "price",
           "area",
           "rooms",
@@ -1206,15 +1085,6 @@
           "id": {
             "type": "string",
             "format": "uuid"
-          },
-          "title": {
-            "type": "string"
-          },
-          "description": {
-            "type": [
-              "string",
-              "null"
-            ]
           },
           "price": {
             "type": [
@@ -1271,12 +1141,6 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
-          },
-          "public_address": {
-            "type": [
-              "string",
-              "null"
-            ]
           },
           "public_latitude": {
             "type": [

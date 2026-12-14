@@ -31,6 +31,8 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 ## SPA authentication
 
+For local development, use SQLite or the target PostgreSQL engine. The location and invitation migrations use partial unique indexes that MySQL does not support. Apply migrations with `php artisan migrate`. Several migrations deliberately require forward recovery, so use a separate empty database file when you need a clean local schema.
+
 See [Angular SPA authentication](docs/AUTHENTICATION.md) for environment setup, the live HTTP CSRF check, and deployment review. The authentication API contract is in [OpenAPI](docs/openapi-auth.json).
 
 ## About Laravel

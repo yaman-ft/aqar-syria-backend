@@ -6,12 +6,14 @@ Spatie Laravel Permission stores role assignments and permission grants under th
 | --- | --- | --- |
 | `property_seeker` | User | `marketplace.preferences.manage-own` |
 | `property_owner` | User | `marketplace.properties.update-own` |
-| `company_admin` | OrganizationMember | `organization.profile.view`, `organization.profile.manage`, `organization.members.manage` |
-| `company_employee` | OrganizationMember | `organization.profile.view` |
-| `developer` | OrganizationMember | `organization.profile.view` |
+| `company_admin` | OrganizationMember | `organization.profile.view`, `organization.profile.manage`, `organization.members.manage`, `organization.properties.manage` |
+| `company_employee` | OrganizationMember | `organization.profile.view`, `organization.properties.update-assigned` |
+| `developer` | OrganizationMember | `organization.profile.view`, `organization.properties.manage` |
 | `website_admin` | User | `platform.admin.access` |
 
-Guests are anonymous. Public property reads retain their existing contract. The preference grant is reserved for authorization in the preferences phase. The [organization API](ORGANIZATIONS.md) uses the organization policy, membership grants and the platform gate for its respective workflows.
+Assigned employees need a separate direct membership grant of `organization.properties.update-assigned-availability` to change availability. The grant applies only within that membership's organization and requires an active membership and an existing assignment.
+
+Guests are anonymous. Public property reads withhold legacy title and description. The preference grant is reserved for authorization in the preferences phase. The [organization API](ORGANIZATIONS.md) uses the organization policy, membership grants and the platform gate for its respective workflows.
 
 ## Authorization and tenant boundaries
 
