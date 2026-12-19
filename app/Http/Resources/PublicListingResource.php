@@ -17,6 +17,7 @@ class PublicListingResource extends JsonResource
             'property_type_id' => $this->property->property_type_id,
             'location_id' => $this->property->location_id,
             'total_area' => $this->property->total_area,
+            'media' => $this->reviewedImages->map(fn ($image) => new ListingImageResource($image, $this->slug)),
             ...PublicPropertyResource::locationFields($this->property),
         ];
     }

@@ -1,0 +1,1032 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AqarSyriaNL Property Media API",
+    "version": "1.0.0",
+    "description": "SPA writes require the Sanctum CSRF cookie and X-XSRF-TOKEN header. Property image changes apply to future submissions. Listing delivery checks current publication visibility and snapshot membership."
+  },
+  "paths": {
+    "/api/v1/advertiser/properties/{property}/media": {
+      "get": {
+        "summary": "List managed property images",
+        "security": [
+          {
+            "spaSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "property",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PropertyImage"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Private and no-store",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "SPA authentication required"
+          },
+          "403": {
+            "description": "Insufficient permission"
+          },
+          "404": {
+            "description": "Resource missing or outside the authorized scope"
+          },
+          "409": {
+            "description": "Image quota conflict"
+          },
+          "413": {
+            "description": "Request exceeds server upload limit"
+          },
+          "419": {
+            "description": "CSRF token mismatch"
+          },
+          "422": {
+            "description": "Invalid input or image"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          },
+          "503": {
+            "description": "Image storage or processing unavailable"
+          }
+        }
+      },
+      "post": {
+        "summary": "Upload one image or an atomic image batch",
+        "description": "Send Accept: application/json. Each file defaults to 5 MiB. JPEG, PNG and WebP are accepted. Optional alt_text applies to each uploaded image.",
+        "security": [
+          {
+            "spaSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "property",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageUpload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Images created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PropertyImage"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Private and no-store",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "SPA authentication required"
+          },
+          "403": {
+            "description": "Insufficient permission"
+          },
+          "404": {
+            "description": "Resource missing or outside the authorized scope"
+          },
+          "409": {
+            "description": "Image quota conflict"
+          },
+          "413": {
+            "description": "Request exceeds server upload limit"
+          },
+          "419": {
+            "description": "CSRF token mismatch"
+          },
+          "422": {
+            "description": "Invalid input or image"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          },
+          "503": {
+            "description": "Image storage or processing unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/advertiser/properties/{property}/media/{media}": {
+      "patch": {
+        "summary": "Update image alt text",
+        "security": [
+          {
+            "spaSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "property",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "media",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AltText"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PropertyImage"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Private and no-store",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "SPA authentication required"
+          },
+          "403": {
+            "description": "Insufficient permission"
+          },
+          "404": {
+            "description": "Resource missing or outside the authorized scope"
+          },
+          "409": {
+            "description": "Image quota conflict"
+          },
+          "413": {
+            "description": "Request exceeds server upload limit"
+          },
+          "419": {
+            "description": "CSRF token mismatch"
+          },
+          "422": {
+            "description": "Invalid input or image"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          },
+          "503": {
+            "description": "Image storage or processing unavailable"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove a property image",
+        "security": [
+          {
+            "spaSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "property",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "media",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "401": {
+            "description": "SPA authentication required"
+          },
+          "403": {
+            "description": "Insufficient permission"
+          },
+          "404": {
+            "description": "Resource missing or outside the authorized scope"
+          },
+          "409": {
+            "description": "Image quota conflict"
+          },
+          "413": {
+            "description": "Request exceeds server upload limit"
+          },
+          "419": {
+            "description": "CSRF token mismatch"
+          },
+          "422": {
+            "description": "Invalid input or image"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          },
+          "503": {
+            "description": "Image storage or processing unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/advertiser/properties/{property}/media/{media}/cover": {
+      "put": {
+        "summary": "Select a cover image",
+        "security": [
+          {
+            "spaSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "property",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "media",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PropertyImage"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Private and no-store",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "SPA authentication required"
+          },
+          "403": {
+            "description": "Insufficient permission"
+          },
+          "404": {
+            "description": "Resource missing or outside the authorized scope"
+          },
+          "409": {
+            "description": "Image quota conflict"
+          },
+          "413": {
+            "description": "Request exceeds server upload limit"
+          },
+          "419": {
+            "description": "CSRF token mismatch"
+          },
+          "422": {
+            "description": "Invalid input or image"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          },
+          "503": {
+            "description": "Image storage or processing unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/advertiser/properties/{property}/media/reorder": {
+      "put": {
+        "summary": "Replace the order of current property images",
+        "security": [
+          {
+            "spaSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "property",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reorder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PropertyImage"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Private and no-store",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "SPA authentication required"
+          },
+          "403": {
+            "description": "Insufficient permission"
+          },
+          "404": {
+            "description": "Resource missing or outside the authorized scope"
+          },
+          "409": {
+            "description": "Image quota conflict"
+          },
+          "413": {
+            "description": "Request exceeds server upload limit"
+          },
+          "419": {
+            "description": "CSRF token mismatch"
+          },
+          "422": {
+            "description": "Invalid input or image"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          },
+          "503": {
+            "description": "Image storage or processing unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/advertiser/properties/{property}/media/{media}/{variant}": {
+      "get": {
+        "summary": "Read a private property image variant",
+        "security": [
+          {
+            "spaSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "property",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "media",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "variant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "display",
+                "thumbnail"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Private and no-store",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "SPA authentication required"
+          },
+          "403": {
+            "description": "Insufficient permission"
+          },
+          "404": {
+            "description": "Resource missing or outside the authorized scope"
+          },
+          "409": {
+            "description": "Image quota conflict"
+          },
+          "413": {
+            "description": "Request exceeds server upload limit"
+          },
+          "419": {
+            "description": "CSRF token mismatch"
+          },
+          "422": {
+            "description": "Invalid input or image"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          },
+          "503": {
+            "description": "Image storage or processing unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/listings/{slug}/media/{media}/{variant}": {
+      "get": {
+        "summary": "Read a reviewed image for a currently visible listing",
+        "security": [],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "media",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "variant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "display",
+                "thumbnail"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Private and no-store",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No visible image"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/listings/{listing}/media": {
+      "get": {
+        "summary": "List exact image snapshot for moderation",
+        "security": [
+          {
+            "spaSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listing",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ListingImage"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Private and no-store",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "SPA authentication required"
+          },
+          "403": {
+            "description": "Insufficient permission"
+          },
+          "404": {
+            "description": "Resource missing or outside the authorized scope"
+          },
+          "409": {
+            "description": "Image quota conflict"
+          },
+          "413": {
+            "description": "Request exceeds server upload limit"
+          },
+          "419": {
+            "description": "CSRF token mismatch"
+          },
+          "422": {
+            "description": "Invalid input or image"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          },
+          "503": {
+            "description": "Image storage or processing unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/listings/{listing}/media/{media}/{variant}": {
+      "get": {
+        "summary": "Preview a submitted image as a platform reviewer",
+        "security": [
+          {
+            "spaSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listing",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "media",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "variant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "display",
+                "thumbnail"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Private and no-store",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "SPA authentication required"
+          },
+          "403": {
+            "description": "Insufficient permission"
+          },
+          "404": {
+            "description": "Resource missing or outside the authorized scope"
+          },
+          "409": {
+            "description": "Image quota conflict"
+          },
+          "413": {
+            "description": "Request exceeds server upload limit"
+          },
+          "419": {
+            "description": "CSRF token mismatch"
+          },
+          "422": {
+            "description": "Invalid input or image"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          },
+          "503": {
+            "description": "Image storage or processing unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "spaSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "laravel_session"
+      }
+    },
+    "schemas": {
+      "ListingImage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "alt_text": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          },
+          "is_cover": {
+            "type": "boolean"
+          },
+          "sort_order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "url": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "thumbnail_url": {
+            "type": "string",
+            "format": "uri-reference"
+          }
+        },
+        "required": [
+          "id",
+          "alt_text",
+          "is_cover",
+          "sort_order",
+          "width",
+          "height",
+          "url",
+          "thumbnail_url"
+        ]
+      },
+      "PropertyImage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "alt_text": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          },
+          "is_cover": {
+            "type": "boolean"
+          },
+          "sort_order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "url": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "thumbnail_url": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "property_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "media_type": {
+            "type": "string",
+            "const": "image"
+          },
+          "mime_type": {
+            "type": "string",
+            "const": "image/webp"
+          },
+          "original_filename": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "file_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "uploaded_by": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ImageUpload": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "type": "string",
+            "format": "binary"
+          },
+          "images": {
+            "type": "array",
+            "maxItems": 15,
+            "items": {
+              "type": "string",
+              "format": "binary"
+            }
+          },
+          "alt_text": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "image"
+            ]
+          },
+          {
+            "required": [
+              "images"
+            ]
+          }
+        ]
+      },
+      "AltText": {
+        "type": "object",
+        "properties": {
+          "alt_text": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "alt_text"
+        ]
+      },
+      "Reorder": {
+        "type": "object",
+        "properties": {
+          "media_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true,
+            "maxItems": 15
+          }
+        },
+        "required": [
+          "media_ids"
+        ]
+      }
+    }
+  }
+}

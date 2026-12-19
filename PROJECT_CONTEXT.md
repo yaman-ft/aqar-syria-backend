@@ -28,6 +28,8 @@ Store physical properties separately from their listings, and track property ava
 
 ## Legacy compatibility
 
+- Phase 07 extends legacy media with private managed property images and per-listing moderation snapshots. See [property media](docs/property-media.md) and [media OpenAPI](docs/openapi-media.json).
+
 - Phase 06 adds separately moderated listings. Legacy UUID public reads use the same publication, expiry and advertiser eligibility scope as the listing API. See [the listing lifecycle](docs/listing-lifecycle.md) and [listing OpenAPI](docs/openapi-listings.json).
 
 - Phase 05 adds authenticated physical-property management under `/api/v1/advertiser/properties`. See [the property domain and legacy upgrade guide](docs/property-domain.md) and [property OpenAPI](docs/openapi-properties.json).

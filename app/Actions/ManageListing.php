@@ -79,6 +79,7 @@ class ManageListing
             $this->requireState($locked, ListingStatus::Draft);
             $this->requireEligibility($locked);
             $locked->submitted_at = Carbon::now('UTC');
+            app(SnapshotListingImages::class)->execute($locked);
 
             return $this->transition($locked, ListingStatus::PendingReview, $actor);
         });

@@ -10,6 +10,7 @@ use App\Http\Controllers\OrganizationInvitationController;
 use App\Http\Controllers\OrganizationMemberController;
 use App\Http\Controllers\PropertyAssignmentController;
 use App\Http\Controllers\PropertyController;
+use App\Http\Controllers\PropertyMediaController;
 use App\Http\Controllers\PublicListingController;
 use App\Http\Controllers\ReferenceDataController;
 use Illuminate\Support\Facades\Route;
@@ -58,6 +59,8 @@ Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
 
     Route::get('listings', [PublicListingController::class, 'index']);
     Route::get('listings/{slug}', [PublicListingController::class, 'show'])->where('slug', '[a-z0-9-]{1,160}');
+    Route::get('listings/{slug}/media/{media}/{variant}', [PropertyMediaController::class, 'publicFile'])
+        ->where('slug', '[a-z0-9-]{1,160}')->whereUuid('media')->whereIn('variant', ['display', 'thumbnail'])->name('listings.media.file');
 
     Route::middleware('marketplace.auth')
         ->where(['listing' => '[1-9][0-9]{0,17}', 'renewal' => '[1-9][0-9]{0,17}', 'membership' => '[1-9][0-9]{0,17}'])
@@ -75,6 +78,9 @@ Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
                 Route::match(['PUT', 'DELETE'], '{listing}/assignments/{membership}', 'assignment');
             });
             Route::prefix('admin')->group(function () {
+                Route::get('listings/{listing}/media', [PropertyMediaController::class, 'reviewImages'])->name('listings.admin.media');
+                Route::get('listings/{listing}/media/{media}/{variant}', [PropertyMediaController::class, 'reviewFile'])
+                    ->whereUuid('media')->whereIn('variant', ['display', 'thumbnail'])->name('listings.admin.media.file');
                 Route::get('listings', 'adminIndex');
                 Route::get('renewals', 'adminRenewals');
                 Route::post('listings/{listing}/{decision}', 'review')->whereIn('decision', ['approve', 'reject', 'suspend'])->name('listings.admin.review');
@@ -92,6 +98,16 @@ Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
             Route::delete('{property}', [ManagePropertyController::class, 'destroy']);
             Route::put('{property}/assignments/{membership}', [PropertyAssignmentController::class, 'update']);
             Route::delete('{property}/assignments/{membership}', [PropertyAssignmentController::class, 'destroy']);
+            Route::prefix('{property}/media')->controller(PropertyMediaController::class)->group(function () {
+                Route::get('/', 'index');
+                Route::post('/', 'store');
+                Route::put('reorder', 'reorder')->name('properties.media.reorder');
+                Route::patch('{media}', 'update')->whereUuid('media');
+                Route::delete('{media}', 'destroy')->whereUuid('media');
+                Route::put('{media}/cover', 'cover')->whereUuid('media');
+                Route::get('{media}/{variant}', 'privateFile')->whereUuid('media')
+                    ->whereIn('variant', ['display', 'thumbnail'])->name('properties.media.file');
+            });
         });
 
     Route::controller(ReferenceDataController::class)->group(function () {

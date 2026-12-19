@@ -51,6 +51,16 @@ class PropertyPolicy
 
     public function updateAvailability(User $user, Property $property): Response
     {
+        return $this->assignedMutation($user, $property, Permission::UpdateAssignedPropertyAvailability);
+    }
+
+    public function manageMedia(User $user, Property $property): Response
+    {
+        return $this->assignedMutation($user, $property, Permission::ManageAssignedPropertyMedia);
+    }
+
+    private function assignedMutation(User $user, Property $property, Permission $permission): Response
+    {
         $access = $this->update($user, $property);
         if ($access->denied() || $property->organization_id === null) {
             return $access;
@@ -59,7 +69,7 @@ class PropertyPolicy
         $membership = $this->membership($user, $property->organization);
 
         return $membership !== null && ($this->manages($membership)
-            || $membership->permissions()->where('name', Permission::UpdateAssignedPropertyAvailability->value)
+            || $membership->permissions()->where('name', $permission->value)
                 ->where('guard_name', Role::GUARD)->exists())
             ? Response::allow() : Response::deny();
     }

@@ -1663,6 +1663,15 @@
           }
         }
       }
+    },
+    "/api/v1/listings/{slug}/media/{media}/{variant}": {
+      "$ref": "openapi-media.json#/paths/~1api~1v1~1listings~1{slug}~1media~1{media}~1{variant}"
+    },
+    "/api/v1/admin/listings/{listing}/media": {
+      "$ref": "openapi-media.json#/paths/~1api~1v1~1admin~1listings~1{listing}~1media"
+    },
+    "/api/v1/admin/listings/{listing}/media/{media}/{variant}": {
+      "$ref": "openapi-media.json#/paths/~1api~1v1~1admin~1listings~1{listing}~1media~1{media}~1{variant}"
     }
   },
   "components": {
@@ -2159,6 +2168,12 @@
           },
           "public_longitude": {
             "type": "string"
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "$ref": "openapi-media.json#/components/schemas/ListingImage"
+            }
           }
         },
         "required": [
@@ -2175,7 +2190,8 @@
           "expires_at",
           "property_type_id",
           "location_id",
-          "total_area"
+          "total_area",
+          "media"
         ]
       },
       "Reason": {

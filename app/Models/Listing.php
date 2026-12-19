@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -52,6 +53,14 @@ class Listing extends Model
     public function currency(): BelongsTo
     {
         return $this->belongsTo(Currency::class);
+    }
+
+    public function reviewedImages(): BelongsToMany
+    {
+        return $this->belongsToMany(Media::class, 'listing_media')->managedImages()
+            ->whereColumn('media.property_id', 'listing_media.property_id')
+            ->withPivot(['alt_text', 'is_cover', 'sort_order'])
+            ->orderByPivot('sort_order')->orderBy('media.id');
     }
 
     #[Scope]

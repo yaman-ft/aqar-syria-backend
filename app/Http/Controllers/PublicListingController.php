@@ -18,7 +18,7 @@ class PublicListingController extends Controller
             'currency_id' => ['sometimes', 'integer', 'min:1', 'max:999999999999999999'],
             'page' => ['sometimes', 'integer', 'between:1,10000'],
         ]);
-        $query = Listing::query()->publiclyVisible()->with('property.trustedPublicCenter');
+        $query = Listing::query()->publiclyVisible()->with(['property.trustedPublicCenter', 'reviewedImages']);
         foreach (['purpose', 'currency_id'] as $field) {
             if (isset($filters[$field])) {
                 $query->where($field, $filters[$field]);
@@ -37,7 +37,7 @@ class PublicListingController extends Controller
 
     public function show(string $slug): JsonResponse
     {
-        $listing = Listing::query()->publiclyVisible()->with('property.trustedPublicCenter')->where('slug', $slug)->firstOrFail();
+        $listing = Listing::query()->publiclyVisible()->with(['property.trustedPublicCenter', 'reviewedImages'])->where('slug', $slug)->firstOrFail();
         abort_if($listing->property === null, 404);
 
         return PublicListingResource::make($listing)->response()->header('Cache-Control', 'no-store');

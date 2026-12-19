@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Actions\ManageListing;
+use App\Actions\ManagePropertyMedia;
 use App\Actions\SaveProperty;
 use App\Enums\AuthorizationRole;
 use App\Enums\ListingStatus;
@@ -15,8 +16,10 @@ use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
@@ -113,6 +116,63 @@ class PostgresPropertyConcurrencyTest extends TestCase
             $action->expire($listing->id, $deadline);
             $this->assertDatabaseCount('listing_reviews', 1);
             $this->assertSame(1, DB::table('listing_status_history')->where('new_status', 'expired')->count());
+        });
+    }
+
+    public function test_media_upload_and_cover_changes_serialize_on_the_property_row(): void
+    {
+        $this->withIndependentWriters(function (Connection $other): void {
+            $owner = User::factory()->create();
+            $owner->assignRole(AuthorizationRole::PropertyOwner);
+            $property = Property::factory()->for($owner, 'owner')->create(['owner_user_id' => $owner->id]);
+            $action = app(ManagePropertyMedia::class);
+            config(['property-media.max_images' => 2]);
+            DB::statement("SET lock_timeout = '250ms'");
+
+            $other->beginTransaction();
+            $other->table('properties')->where('id', $property->id)->lockForUpdate()->first();
+            $ids = [(string) Str::uuid(), (string) Str::uuid()];
+            foreach ($ids as $index => $id) {
+                $other->table('media')->insert([
+                    'id' => $id, 'property_id' => $property->id, 'type' => 'image', 'url' => "urn:uuid:{$id}",
+                    'storage_disk' => 'property-media', 'storage_path' => "images/{$id}.webp",
+                    'thumbnail_path' => "images/{$id}-thumb.webp", 'is_cover' => $index === 0,
+                    'mime_type' => 'image/webp', 'file_size' => 100, 'width' => 32, 'height' => 24,
+                ]);
+            }
+            $file = UploadedFile::fake()->createWithContent('test.jpg', 'Processing must not run.');
+            try {
+                $action->upload($owner, $property, [$file], null);
+                $this->fail('The second upload should contend on the property lock.');
+            } catch (QueryException $exception) {
+                $this->assertSame('55P03', $exception->errorInfo[0]);
+                $this->assertStringContainsString('properties', $exception->getSql());
+            }
+            $other->commit();
+            try {
+                $action->upload($owner, $property, [$file], null);
+                $this->fail('The newly committed images must count against the limit.');
+            } catch (HttpException $exception) {
+                $this->assertSame(409, $exception->getStatusCode());
+            }
+
+            $other->beginTransaction();
+            $other->table('properties')->where('id', $property->id)->lockForUpdate()->first();
+            try {
+                $action->cover($owner, $property, $ids[1]);
+                $this->fail('A competing cover change must wait on the property lock.');
+            } catch (QueryException $exception) {
+                $this->assertSame('55P03', $exception->errorInfo[0]);
+            }
+            $other->commit();
+            $action->cover($owner, $property, $ids[1]);
+            try {
+                $other->table('media')->where('id', $ids[0])->update(['is_cover' => true]);
+                $this->fail('The database must reject two covers.');
+            } catch (QueryException $exception) {
+                $this->assertSame('23505', $exception->errorInfo[0]);
+            }
+            $this->assertSame($ids[1], $property->media()->managedImages()->where('is_cover', true)->sole()->id);
         });
     }
 

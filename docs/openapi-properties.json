@@ -546,6 +546,21 @@
           }
         }
       }
+    },
+    "/api/v1/advertiser/properties/{property}/media": {
+      "$ref": "openapi-media.json#/paths/~1api~1v1~1advertiser~1properties~1{property}~1media"
+    },
+    "/api/v1/advertiser/properties/{property}/media/{media}": {
+      "$ref": "openapi-media.json#/paths/~1api~1v1~1advertiser~1properties~1{property}~1media~1{media}"
+    },
+    "/api/v1/advertiser/properties/{property}/media/{media}/cover": {
+      "$ref": "openapi-media.json#/paths/~1api~1v1~1advertiser~1properties~1{property}~1media~1{media}~1cover"
+    },
+    "/api/v1/advertiser/properties/{property}/media/reorder": {
+      "$ref": "openapi-media.json#/paths/~1api~1v1~1advertiser~1properties~1{property}~1media~1reorder"
+    },
+    "/api/v1/advertiser/properties/{property}/media/{media}/{variant}": {
+      "$ref": "openapi-media.json#/paths/~1api~1v1~1advertiser~1properties~1{property}~1media~1{media}~1{variant}"
     }
   },
   "components": {
