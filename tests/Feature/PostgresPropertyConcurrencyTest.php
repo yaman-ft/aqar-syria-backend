@@ -3,13 +3,16 @@
 namespace Tests\Feature;
 
 use App\Actions\ManageListing;
+use App\Actions\ManagePreferences;
 use App\Actions\ManagePropertyMedia;
 use App\Actions\SaveProperty;
 use App\Enums\AuthorizationRole;
 use App\Enums\ListingStatus;
 use App\Models\Currency;
+use App\Models\Location;
 use App\Models\Organization;
 use App\Models\Property;
+use App\Models\PropertyType;
 use App\Models\User;
 use Database\Seeders\AuthorizationSeeder;
 use Database\Seeders\ReferenceDataSeeder;
@@ -20,6 +23,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
@@ -173,6 +177,54 @@ class PostgresPropertyConcurrencyTest extends TestCase
                 $this->assertSame('23505', $exception->errorInfo[0]);
             }
             $this->assertSame($ids[1], $property->media()->managedImages()->where('is_cover', true)->sole()->id);
+        });
+    }
+
+    public function test_competing_preference_writers_serialize_limit_and_default_changes(): void
+    {
+        $this->withIndependentWriters(function (Connection $other): void {
+            $this->seed(ReferenceDataSeeder::class);
+            $user = User::factory()->create();
+            $user->assignRole(AuthorizationRole::PropertySeeker);
+            $location = Location::publicReference()->firstOrFail();
+            $location->update(['requires_client_confirmation' => false]);
+            $data = ['purpose' => 'rent', 'property_type_id' => PropertyType::firstOrFail()->id, 'location_ids' => [$location->id]];
+            config(['preferences.max_profiles_per_user' => 2]);
+            $action = app(ManagePreferences::class);
+            $first = $action->execute($user, 'save', input: $data);
+            $primary = DB::getDefaultConnection();
+            DB::statement("SET lock_timeout = '200ms'");
+            foreach (['save', 'default'] as $operation) {
+                DB::setDefaultConnection($other->getName());
+                $other->beginTransaction();
+                try {
+                    $second = $operation === 'save' ? $action->execute($user, 'save', input: $data)
+                        : $action->execute($user, 'default', (string) $second->id);
+                    DB::setDefaultConnection($primary);
+                    try {
+                        $action->execute($user, $operation, $operation === 'default' ? (string) $first->id : null, $data);
+                        $this->fail('Expected contention on user row.');
+                    } catch (QueryException $exception) {
+                        $this->assertSame('55P03', $exception->errorInfo[0]);
+                        $this->assertStringContainsString('users', $exception->getSql());
+                    }
+                    $other->commit();
+                } finally {
+                    DB::setDefaultConnection($primary);
+                }
+                if ($operation === 'save') {
+                    try {
+                        $action->execute($user, 'save', input: $data);
+                        $this->fail('Expected the committed profile to consume the last slot.');
+                    } catch (ValidationException $exception) {
+                        $this->assertArrayHasKey('preferences', $exception->errors());
+                    }
+                } else {
+                    $this->assertTrue($second->refresh()->is_default);
+                    $action->execute($user, 'default', (string) $first->id);
+                    $this->assertSame($first->id, $user->preferences()->where('is_default', true)->sole()->id);
+                }
+            }
         });
     }
 

@@ -1,0 +1,505 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Private seeker preferences",
+    "version": "1.0.0",
+    "description": "Use the Sanctum session and XSRF cookie flow. See seeker-preferences.md for merged-state validation."
+  },
+  "security": [
+    {
+      "spaSession": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "spaSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "laravel_session"
+      }
+    },
+    "schemas": {
+      "Criterion": {
+        "type": "object",
+        "properties": {
+          "attribute_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "importance": {
+            "enum": [
+              "required",
+              "preferred",
+              "optional"
+            ]
+          },
+          "operator": {
+            "enum": [
+              "eq",
+              "in",
+              "gte",
+              "lte",
+              "between"
+            ]
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": [
+                  "boolean",
+                  "string",
+                  "number"
+                ]
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "minItems": 1,
+                "uniqueItems": true,
+                "maxItems": 100
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": [
+                      "number",
+                      "string"
+                    ]
+                  },
+                  "max": {
+                    "type": [
+                      "number",
+                      "string"
+                    ]
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "attribute_id",
+          "operator",
+          "value"
+        ]
+      },
+      "Patch": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "purpose": {
+            "enum": [
+              "sale",
+              "rent"
+            ]
+          },
+          "property_type_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "location_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true,
+            "minItems": 1
+          },
+          "currency_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "min_price": {
+            "type": [
+              "number",
+              "string",
+              "null"
+            ],
+            "description": "Nonnegative decimal with at most two fractional digits."
+          },
+          "max_price": {
+            "type": [
+              "number",
+              "string",
+              "null"
+            ],
+            "description": "Nonnegative decimal with at most two fractional digits."
+          },
+          "min_area": {
+            "type": [
+              "number",
+              "string",
+              "null"
+            ],
+            "description": "Nonnegative decimal with at most two fractional digits."
+          },
+          "max_area": {
+            "type": [
+              "number",
+              "string",
+              "null"
+            ],
+            "description": "Nonnegative decimal with at most two fractional digits."
+          },
+          "move_in_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "amenities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "amenity_id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "importance": {
+                  "enum": [
+                    "required",
+                    "preferred",
+                    "optional"
+                  ]
+                }
+              },
+              "required": [
+                "amenity_id"
+              ]
+            }
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Criterion"
+            }
+          }
+        },
+        "required": []
+      },
+      "Create": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Patch"
+          },
+          {
+            "required": [
+              "purpose",
+              "property_type_id",
+              "location_ids"
+            ]
+          }
+        ]
+      },
+      "Profile": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Create"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "is_default": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "is_default"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "paths": {
+    "/api/v1/me/preferences": {
+      "get": {
+        "summary": "List own profiles",
+        "responses": {
+          "200": {
+            "description": "List own profiles",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Profile"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Ineligible account or role"
+          },
+          "422": {
+            "description": "Field or state validation failed"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create profile",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Create"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Create profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Profile"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Ineligible account or role"
+          },
+          "422": {
+            "description": "Field or state validation failed"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        }
+      }
+    },
+    "/api/v1/me/preferences/{preference}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "preference",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read own profile",
+        "responses": {
+          "200": {
+            "description": "Read own profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Profile"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Ineligible account or role"
+          },
+          "404": {
+            "description": "Missing or foreign preference"
+          },
+          "422": {
+            "description": "Field or state validation failed"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Update own profile",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Patch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Update own profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Profile"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Ineligible account or role"
+          },
+          "404": {
+            "description": "Missing or foreign preference"
+          },
+          "422": {
+            "description": "Field or state validation failed"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete own profile",
+        "responses": {
+          "204": {
+            "description": "Delete own profile"
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Ineligible account or role"
+          },
+          "404": {
+            "description": "Missing or foreign preference"
+          },
+          "422": {
+            "description": "Field or state validation failed"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        }
+      }
+    },
+    "/api/v1/me/preferences/{preference}/set-default": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "preference",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      ],
+      "post": {
+        "summary": "Make active profile default",
+        "responses": {
+          "200": {
+            "description": "Make active profile default",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Profile"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Ineligible account or role"
+          },
+          "404": {
+            "description": "Missing or foreign preference"
+          },
+          "422": {
+            "description": "Field or state validation failed"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        }
+      }
+    }
+  }
+}

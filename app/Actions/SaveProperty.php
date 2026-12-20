@@ -147,11 +147,7 @@ class SaveProperty
                 AttributeDataType::MultiSelect => null,
             };
             $rules = match ($type) {
-                AttributeDataType::Integer => ['required', 'integer:strict'],
-                AttributeDataType::Decimal => ['required', 'numeric', 'decimal:0,3', 'between:-999999999999.999,999999999999.999'],
-                AttributeDataType::Boolean => ['required', 'boolean:strict'],
-                AttributeDataType::Text => ['required', 'string', 'max:4000', 'not_regex:/\x00/'],
-                AttributeDataType::Date => ['required', 'date_format:Y-m-d', 'not_regex:/^0000-/'],
+                default => $type->scalarRules(),
                 AttributeDataType::SingleSelect => ['required', 'integer:strict', 'min:1'],
                 AttributeDataType::MultiSelect => ['required', 'array', 'list', 'max:100'],
             };

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ListingPurpose;
 use App\Http\Resources\PublicListingResource;
 use App\Models\Listing;
 use Illuminate\Http\JsonResponse;
@@ -13,7 +14,7 @@ class PublicListingController extends Controller
     public function index(Request $request): JsonResponse
     {
         $filters = $request->validate([
-            'purpose' => ['sometimes', Rule::in(['sale', 'rent'])],
+            'purpose' => ['sometimes', Rule::enum(ListingPurpose::class)],
             'location_id' => ['sometimes', 'uuid'],
             'currency_id' => ['sometimes', 'integer', 'min:1', 'max:999999999999999999'],
             'page' => ['sometimes', 'integer', 'between:1,10000'],

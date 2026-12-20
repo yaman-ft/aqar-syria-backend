@@ -50,3 +50,5 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/Integration/auth-h
 
 Run the PHPUnit suite separately with its isolated SQLite configuration. Laravel bypasses CSRF in PHPUnit feature requests. For a real Angular browser check, open DevTools with the configured SPA running, confirm the CSRF bootstrap sets both cookies, inspect `X-XSRF-TOKEN` on a login request, and confirm HTTPS/HttpOnly/SameSite attributes in the browser's cookie panel.
 
+
+PATCH /api/v1/me updates allowlisted personal fields under spa.auth. Verified seekers manage private profiles under marketplace.auth. See [preferences and onboarding](seeker-preferences.md).

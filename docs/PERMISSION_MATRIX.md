@@ -52,3 +52,5 @@ php artisan authorization:grant-website-admin 42 --confirm-email=admin@example.c
 ```
 
 The command adds `website_admin` to the exact account identified by numeric ID and email. It retains other roles, requires the authorization seeder, and refuses accounts that are inactive, suspended, deleted or unverified. Restrict shell and database access to authorized operators.
+
+PropertyPreferencePolicy requires PropertySeeker with marketplace.preferences.manage-own on the web guard. All preference queries are scoped to the session user. See [seeker preferences](seeker-preferences.md).

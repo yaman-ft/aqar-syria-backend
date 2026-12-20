@@ -30,3 +30,5 @@ This is the Phase 00 snapshot. See the [authentication](openapi-auth.json), [ref
 ## Contract gaps
 
 No OpenAPI artifact was found in the application tree. Version an OpenAPI document during implementation and reconcile current v1 auth paths with the proposed contract before moving or aliasing endpoints. Missing application routes include verification resend, profile update, reference data, listings, advertiser writes/media, moderation and renewals, seeker preferences/favorites/contact/reports, organization membership/invitations/assignments, and verification documents. Recommendations and other future modules remain outside P0.
+
+Phase 08 adds PATCH /api/v1/me and six [private preference operations](openapi-preferences.json).

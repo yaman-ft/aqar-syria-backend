@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ListingPurpose;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -31,7 +32,7 @@ class SaveListingRequest extends FormRequest
             'expires_at' => ['missing'],
             'title' => [$required, 'required', 'string', 'max:160', 'not_regex:/\x00/'],
             'description' => [$required, 'required', 'string', 'max:10000', 'not_regex:/\x00/'],
-            'purpose' => [$required, 'required', Rule::in(['sale', 'rent'])],
+            'purpose' => [$required, 'required', Rule::enum(ListingPurpose::class)],
             'advertiser_relationship' => [$required, 'required', 'string', 'max:100', 'not_regex:/\x00/'],
             'price' => ['bail', $required, 'required', 'numeric', 'decimal:0,2', 'between:0.01,999999999999.99'],
             'currency_id' => [$required, 'required', 'integer:strict', 'min:1', 'max:999999999999999999'],

@@ -333,6 +333,108 @@
       }
     },
     "/api/v1/me": {
+      "patch": {
+        "summary": "Update personal account and residence fields",
+        "security": [
+          {
+            "spaSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "first_name": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "last_name": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "country_id": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "residence_location_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid"
+                  },
+                  "preferred_language": {
+                    "enum": [
+                      "ar",
+                      "en"
+                    ]
+                  },
+                  "preferred_currency_id": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "preferred_contact_method": {
+                    "enum": [
+                      null,
+                      "phone",
+                      "whatsapp",
+                      "email"
+                    ]
+                  },
+                  "whatsapp_number": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 32
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/User"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Account inactive"
+          },
+          "422": {
+            "description": "Invalid or forbidden field"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        }
+      },
       "get": {
         "summary": "Read the active session's user",
         "security": [
@@ -830,6 +932,17 @@
             }
           },
           "profile": {
+            "properties": {
+              "country_id": {"type":["integer","null"]},
+              "residence_location_id": {"type":["string","null"],"format":"uuid"},
+              "preferred_currency_id": {"type":["integer","null"]},
+              "preferred_language": {"type":"string"},
+              "preferred_contact_method": {"type":["string","null"]},
+              "whatsapp_number": {"type":["string","null"]},
+              "bio": {"type":["string","null"]},
+              "avatar_path": {"type":["string","null"]},
+              "onboarding_completed_at": {"type":["string","null"],"format":"date-time","readOnly":true}
+            },
             "type": [
               "object",
               "null"

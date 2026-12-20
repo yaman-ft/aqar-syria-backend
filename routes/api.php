@@ -8,17 +8,31 @@ use App\Http\Controllers\OrganizationContextController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\OrganizationInvitationController;
 use App\Http\Controllers\OrganizationMemberController;
+use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\PropertyAssignmentController;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\PropertyMediaController;
 use App\Http\Controllers\PublicListingController;
 use App\Http\Controllers\ReferenceDataController;
+use App\Http\Controllers\UpdateMeController;
+use App\Http\Middleware\PrivateResponse;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
+    Route::patch('me', UpdateMeController::class)->middleware(['spa.auth', PrivateResponse::class]);
+    Route::prefix('me/preferences')->middleware(['marketplace.auth', PrivateResponse::class, 'can:manage,App\\Models\\PropertyPreference'])
+        ->where(['preference' => '[1-9][0-9]{0,17}'])->controller(PreferenceController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::post('/', 'store');
+            Route::get('{preference}', 'show');
+            Route::patch('{preference}', 'update');
+            Route::delete('{preference}', 'destroy');
+            Route::post('{preference}/set-default', 'setDefault');
+        });
+
     Route::middleware('spa.session')->group(function () {
         Route::post('register', [AuthController::class, 'register'])->middleware('throttle:auth');
-        Route::post('login', [AuthController::class, 'login'])->middleware('throttle:auth');
+        Route::post('login', [AuthController::class, 'login'])->middleware(['throttle:auth', PrivateResponse::class]);
         Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:password-reset');
         Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:password-reset');
     });
@@ -28,7 +42,7 @@ Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
 
     Route::middleware('spa.auth')->group(function () {
         Route::post('logout', [AuthController::class, 'logout']);
-        Route::get('me', [AuthController::class, 'me']);
+        Route::get('me', [AuthController::class, 'me'])->middleware(PrivateResponse::class);
         Route::post('email/verification-notification', [AuthController::class, 'resendVerification'])
             ->middleware('throttle:6,1')->name('verification.send');
     });
