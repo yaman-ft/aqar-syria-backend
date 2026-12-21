@@ -2,13 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Actions\ManageContactRequest;
 use App\Actions\ManageListing;
 use App\Actions\ManagePreferences;
 use App\Actions\ManagePropertyMedia;
+use App\Actions\SaveListingFavorite;
 use App\Actions\SaveProperty;
 use App\Enums\AuthorizationRole;
 use App\Enums\ListingStatus;
 use App\Models\Currency;
+use App\Models\ListingFavorite;
 use App\Models\Location;
 use App\Models\Organization;
 use App\Models\Property;
@@ -223,6 +226,70 @@ class PostgresPropertyConcurrencyTest extends TestCase
                     $this->assertTrue($second->refresh()->is_default);
                     $action->execute($user, 'default', (string) $first->id);
                     $this->assertSame($first->id, $user->preferences()->where('is_default', true)->sole()->id);
+                }
+            }
+        });
+    }
+
+    public function test_favorite_and_contact_writes_serialize_across_postgres_connections(): void
+    {
+        $this->withIndependentWriters(function (Connection $other): void {
+            $this->seed(ReferenceDataSeeder::class);
+            $seeker = User::factory()->create();
+            $seeker->assignRole(AuthorizationRole::PropertySeeker);
+            $owner = User::factory()->create();
+            $owner->assignRole(AuthorizationRole::PropertyOwner);
+            $property = Property::factory()->for($owner, 'owner')->create(['owner_user_id' => $owner->id, 'availability_status' => 'available']);
+            $listingAction = app(ManageListing::class);
+            $listing = $listingAction->create($owner, [
+                'property_id' => $property->id, 'title' => 'Concurrent listing', 'description' => 'Reviewed',
+                'purpose' => 'sale', 'price' => '100', 'advertiser_relationship' => 'owner',
+                'currency_id' => Currency::firstOrFail()->id,
+            ]);
+            $published = now('UTC');
+            $listing->forceFill(['publication_status' => 'published', 'approved_at' => $published,
+                'published_at' => $published, 'expires_at' => $published->copy()->addHours(360), 'approved_by' => $owner->id])->save();
+            $favorite = fn () => app(SaveListingFavorite::class)->execute($seeker, $listing->id);
+            $contact = fn () => app(ManageContactRequest::class)->create($seeker, $listing->id, 'Concurrent contact request');
+            $primary = DB::getDefaultConnection();
+            DB::statement("SET lock_timeout = '250ms'");
+
+            foreach ([$favorite, $contact] as $write) {
+                DB::setDefaultConnection($other->getName());
+                $other->beginTransaction();
+                try {
+                    $first = $write();
+                    DB::setDefaultConnection($primary);
+                    try {
+                        $write();
+                        $this->fail('Expected a competing write to wait for the property lock.');
+                    } catch (QueryException $exception) {
+                        $this->assertSame('55P03', $exception->errorInfo[0]);
+                    }
+                    $other->commit();
+                } finally {
+                    DB::setDefaultConnection($primary);
+                }
+
+                if ($first instanceof ListingFavorite) {
+                    $this->assertSame($first->id, $write()->id);
+                    $table = 'listing_favorites';
+                } else {
+                    try {
+                        $write();
+                        $this->fail('Expected open request conflict.');
+                    } catch (HttpException $exception) {
+                        $this->assertSame(409, $exception->getStatusCode());
+                    }
+                    $table = 'contact_requests';
+                }
+                $this->assertDatabaseCount($table, 1);
+                $duplicate = collect($other->table($table)->first())->except('id')->all();
+                try {
+                    $other->table($table)->insert($duplicate);
+                    $this->fail('Expected the database to reject duplicate rows.');
+                } catch (QueryException $exception) {
+                    $this->assertSame('23505', $exception->errorInfo[0]);
                 }
             }
         });

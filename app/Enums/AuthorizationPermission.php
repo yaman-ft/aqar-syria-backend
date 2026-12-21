@@ -4,6 +4,9 @@ namespace App\Enums;
 
 enum AuthorizationPermission: string
 {
+    case ManageOwnFavorites = 'marketplace.favorites.manage-own';
+    case SendContactRequests = 'marketplace.contact-requests.send';
+    case ManageAssignedContactRequests = 'organization.contact-requests.manage-assigned';
     case ManageOwnPreferences = 'marketplace.preferences.manage-own';
     case UpdateOwnProperty = 'marketplace.properties.update-own';
     case ViewOrganization = 'organization.profile.view';
@@ -20,7 +23,7 @@ enum AuthorizationPermission: string
         return match ($this) {
             self::ViewOrganization, self::ManageOrganizationProfile, self::ManageOrganizationMembers,
             self::ManageOrganizationProperties, self::UpdateAssignedProperty, self::UpdateAssignedPropertyAvailability,
-            self::ManageAssignedPropertyMedia => true,
+            self::ManageAssignedPropertyMedia, self::ManageAssignedContactRequests => true,
             default => false,
         };
     }

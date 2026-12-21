@@ -9,9 +9,9 @@ use Illuminate\Validation\ValidationException;
 
 class PreferenceCriteria
 {
-    public function prepare(PropertyType $type, array $criteria): array
+    public function prepare(PropertyType $type, array $criteria, bool $public = false): array
     {
-        $definitions = $type->attributes()->active()->wherePivot('is_filterable', true)->with('options')->get()->keyBy('id');
+        $definitions = $type->attributes()->active()->wherePivot('is_filterable', true)->when($public, fn ($query) => $query->where('property_type_attributes.is_visible', true))->with('options')->get()->keyBy('id');
         $rows = [];
         foreach ($criteria as $index => $item) {
             $path = "attributes.$index";

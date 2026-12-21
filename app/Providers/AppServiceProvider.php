@@ -23,6 +23,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('organization-invite', fn (Request $request) => Limit::perMinute(6)->by($this->accountOrIp($request)));
         RateLimiter::for('organization-invite-response', fn (Request $request) => Limit::perMinute(10)->by($this->accountOrIp($request)));
 
+        RateLimiter::for('contact-requests', fn (Request $request) => [
+            Limit::perMinute(max(1, config('contact_requests.per_minute')))->by('minute:'.$this->accountOrIp($request)),
+            Limit::perDay(max(1, config('contact_requests.per_day')))->by('day:'.$this->accountOrIp($request)),
+        ]);
+
         ResetPassword::createUrlUsing(fn ($user, string $token): string => rtrim(config('app.spa_url'), '/')
             .'/reset-password?'.http_build_query(['token' => $token, 'email' => $user->getEmailForPasswordReset()], '', '&', PHP_QUERY_RFC3986));
     }

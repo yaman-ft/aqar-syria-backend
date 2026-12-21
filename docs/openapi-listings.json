@@ -7,95 +7,10 @@
   },
   "paths": {
     "/api/v1/listings": {
-      "get": {
-        "summary": "List visible published listings",
-        "security": [],
-        "parameters": [
-          {
-            "name": "purpose",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "sale",
-                "rent"
-              ]
-            }
-          },
-          {
-            "name": "location_id",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "currency_id",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 10000
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/PublicListing"
-                      }
-                    },
-                    "links": {
-                      "type": "object"
-                    },
-                    "meta": {
-                      "type": "object"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ]
-                }
-              }
-            },
-            "headers": {
-              "Cache-Control": {
-                "description": "Response caching policy",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No visible resource"
-          },
-          "422": {
-            "description": "Invalid input"
-          },
-          "429": {
-            "description": "Rate limit exceeded"
-          }
-        }
-      }
+      "$ref": "openapi-search.json#/paths/~1api~1v1~1listings"
+    },
+    "/api/v1/listings/map": {
+      "$ref": "openapi-search.json#/paths/~1api~1v1~1listings~1map"
     },
     "/api/v1/listings/{slug}": {
       "get": {

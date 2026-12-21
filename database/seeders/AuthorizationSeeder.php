@@ -23,7 +23,7 @@ class AuthorizationSeeder extends Seeder
 
             foreach (RoleName::cases() as $role) {
                 $permissions = match ($role) {
-                    RoleName::PropertySeeker => [PermissionName::ManageOwnPreferences],
+                    RoleName::PropertySeeker => [PermissionName::ManageOwnPreferences, PermissionName::ManageOwnFavorites, PermissionName::SendContactRequests],
                     RoleName::PropertyOwner => [PermissionName::UpdateOwnProperty],
                     RoleName::CompanyAdmin => [
                         PermissionName::ViewOrganization,

@@ -48,3 +48,7 @@ Store physical properties separately from their listings, and track property ava
 3. Keep controllers thin. Use Laravel Form Requests, API Resources, Policies, Enums, and Actions or Services where appropriate. Protect multi-step operations with database transactions. Use constraints and indexes to enforce data integrity and support queries.
 4. Run relevant and regression tests in an isolated database. Review authorization, data exposure, and database consistency. Update technical documentation and OpenAPI when API behavior changes.
 5. Report changed files, migrations, endpoints, actual test results, and remaining risks. Explain technical decisions, Laravel concepts, and manual review steps in Arabic. Keep code, identifiers, and technical documentation in English. Stop after the requested phase.
+
+Phase 09 extends [public search](docs/listing-search.md) and adds [private matching](docs/property-matching.md).
+
+Phase 10 adds [listing favorites and contact requests](docs/favorites-and-contact-requests.md). It preserves the UUID-based physical property favorites and uses each contact request as a lead with private notes and audited transitions.

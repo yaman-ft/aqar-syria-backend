@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\AdvertiserContactRequestController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ListingController;
+use App\Http\Controllers\ListingFavoriteController;
 use App\Http\Controllers\ManagePropertyController;
 use App\Http\Controllers\OrganizationApplicationController;
 use App\Http\Controllers\OrganizationContextController;
@@ -13,12 +15,37 @@ use App\Http\Controllers\PropertyAssignmentController;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\PropertyMediaController;
 use App\Http\Controllers\PublicListingController;
+use App\Http\Controllers\RecommendedListingController;
 use App\Http\Controllers\ReferenceDataController;
+use App\Http\Controllers\SentContactRequestController;
 use App\Http\Controllers\UpdateMeController;
 use App\Http\Middleware\PrivateResponse;
+use App\Models\ContactRequest;
+use App\Models\ListingFavorite;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
+    Route::middleware(['marketplace.auth', PrivateResponse::class])
+        ->where(['listing' => '[1-9][0-9]{0,17}', 'contactRequest' => '[1-9][0-9]{0,17}'])
+        ->group(function () {
+            Route::prefix('me/favorites')->middleware('can:manage,'.ListingFavorite::class)->controller(ListingFavoriteController::class)->group(function () {
+                Route::get('/', 'index')->name('favorites.index');
+                Route::put('{listing}', 'store');
+                Route::delete('{listing}', 'destroy');
+            });
+            Route::prefix('me/contact-requests')->middleware('can:seeker,'.ContactRequest::class)->controller(SentContactRequestController::class)->group(function () {
+                Route::get('/', 'index')->name('contacts.sent');
+                Route::post('/', 'store')->middleware('throttle:contact-requests')->name('contacts.store');
+                Route::get('{contactRequest}', 'show');
+            });
+            Route::prefix('advertiser/contact-requests')->controller(AdvertiserContactRequestController::class)->group(function () {
+                Route::get('/', 'index')->name('contacts.inbox');
+                Route::get('{contactRequest}', 'show');
+                Route::patch('{contactRequest}/status', 'status')->name('contacts.status');
+                Route::post('{contactRequest}/notes', 'note')->name('contacts.notes');
+            });
+        });
+
     Route::patch('me', UpdateMeController::class)->middleware(['spa.auth', PrivateResponse::class]);
     Route::prefix('me/preferences')->middleware(['marketplace.auth', PrivateResponse::class, 'can:manage,App\\Models\\PropertyPreference'])
         ->where(['preference' => '[1-9][0-9]{0,17}'])->controller(PreferenceController::class)->group(function () {
@@ -72,6 +99,8 @@ Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
     Route::get('properties/{id}', [PropertyController::class, 'show'])->whereUuid('id');
 
     Route::get('listings', [PublicListingController::class, 'index']);
+    Route::get('listings/map', [PublicListingController::class, 'map'])->name('listings.map');
+    Route::get('me/recommended-listings', RecommendedListingController::class)->middleware(['marketplace.auth', PrivateResponse::class, 'can:manage,App\Models\PropertyPreference']);
     Route::get('listings/{slug}', [PublicListingController::class, 'show'])->where('slug', '[a-z0-9-]{1,160}');
     Route::get('listings/{slug}/media/{media}/{variant}', [PropertyMediaController::class, 'publicFile'])
         ->where('slug', '[a-z0-9-]{1,160}')->whereUuid('media')->whereIn('variant', ['display', 'thumbnail'])->name('listings.media.file');

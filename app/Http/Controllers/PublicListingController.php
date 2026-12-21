@@ -2,38 +2,47 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\ListingPurpose;
+use App\Actions\ListingSearch;
+use App\Http\Requests\SearchListingsRequest;
 use App\Http\Resources\PublicListingResource;
+use App\Http\Resources\PublicPropertyResource;
 use App\Models\Listing;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class PublicListingController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(SearchListingsRequest $request, ListingSearch $search): JsonResponse
     {
-        $filters = $request->validate([
-            'purpose' => ['sometimes', Rule::enum(ListingPurpose::class)],
-            'location_id' => ['sometimes', 'uuid'],
-            'currency_id' => ['sometimes', 'integer', 'min:1', 'max:999999999999999999'],
-            'page' => ['sometimes', 'integer', 'between:1,10000'],
-        ]);
-        $query = Listing::query()->publiclyVisible()->with(['property.trustedPublicCenter', 'reviewedImages']);
-        foreach (['purpose', 'currency_id'] as $field) {
-            if (isset($filters[$field])) {
-                $query->where($field, $filters[$field]);
+        $filters = $request->validated();
+        $query = $search->order($search->query($filters), $filters['sort'] ?? 'newest');
+        $page = $query->with(['property.trustedPublicCenter', 'reviewedImages'])->simplePaginate((int) ($filters['per_page'] ?? 20), page: (int) ($filters['page'] ?? 1))->withQueryString();
+        $page->setCollection($page->getCollection()->filter(fn ($listing) => $listing->property !== null)->values());
+
+        return PublicListingResource::collection($page)->response()->header('Cache-Control', 'no-store');
+    }
+
+    public function map(SearchListingsRequest $request, ListingSearch $search): JsonResponse
+    {
+        $filters = $request->validated();
+        $limit = $filters['limit'] ?? 100;
+        $query = $search->order($search->query($filters), $filters['sort'] ?? 'newest');
+        $rows = $query->where('p.location_visibility', 'approximate')->whereHas('property.trustedPublicCenter', fn ($center) => $center
+            ->whereBetween('public_center_latitude', [$filters['south'], $filters['north']])
+            ->whereBetween('public_center_longitude', [$filters['west'], $filters['east']])
+            ->where(fn ($q) => $q->whereNull('p.private_latitude')->orWhereNull('p.private_longitude')
+                ->orWhereColumn('public_center_latitude', '<>', 'p.private_latitude')->orWhereColumn('public_center_longitude', '<>', 'p.private_longitude')))
+            ->with('property.trustedPublicCenter')->limit($limit + 1)->get();
+        $markers = [];
+        foreach ($rows->take($limit) as $listing) {
+            $coords = $listing->property ? PublicPropertyResource::locationFields($listing->property) : [];
+            if ($coords && $coords['public_latitude'] >= $filters['south'] && $coords['public_latitude'] <= $filters['north']
+                && $coords['public_longitude'] >= $filters['west'] && $coords['public_longitude'] <= $filters['east']) {
+                $markers[] = [...$listing->only(['id', 'slug', 'price', 'currency_id', 'purpose', 'rental_period']),
+                    'property_type_id' => $listing->property->property_type_id, ...$coords];
             }
         }
-        if (isset($filters['location_id'])) {
-            $query->whereRelation('property', 'location_id', $filters['location_id']);
-        }
 
-        $page = $query->latest('published_at')->latest('id')->simplePaginate(20);
-        $page->setCollection($page->getCollection()->filter(fn (Listing $listing) => $listing->property !== null)->values());
-
-        return PublicListingResource::collection($page)
-            ->response()->header('Cache-Control', 'no-store');
+        return response()->json(['data' => $markers, 'meta' => ['limit' => (int) $limit, 'truncated' => $rows->count() > $limit]])->header('Cache-Control', 'no-store');
     }
 
     public function show(string $slug): JsonResponse

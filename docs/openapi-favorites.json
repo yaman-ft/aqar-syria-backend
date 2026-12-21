@@ -1,0 +1,231 @@
+{
+  "openapi": "3.1.0",
+  "security": [
+    {
+      "spaSession": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "spaSession": {
+        "$ref": "openapi-listings.json#/components/securitySchemes/spaSession"
+      }
+    },
+    "schemas": {
+      "Favorite": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "listing_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "saved_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "listing": {
+            "oneOf": [
+              {
+                "$ref": "openapi-listings.json#/components/schemas/PublicListing"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "listing_id",
+          "saved_at",
+          "available",
+          "listing"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "AqarSyriaNL listing favorites",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/me/favorites": {
+      "get": {
+        "summary": "List saved listings newest first",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Favorite"
+                      }
+                    },
+                    "links": {
+                      "type": "object"
+                    },
+                    "meta": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "links",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Account or permission denied"
+          },
+          "404": {
+            "description": "Resource unavailable or outside your scope"
+          },
+          "409": {
+            "description": "Conflicting request state"
+          },
+          "422": {
+            "description": "Validation failed"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        }
+      }
+    },
+    "/api/v1/me/favorites/{listing}": {
+      "parameters": [
+        {
+          "name": "listing",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      ],
+      "put": {
+        "summary": "Save a publicly visible listing",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Favorite"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Account or permission denied"
+          },
+          "404": {
+            "description": "Resource unavailable or outside your scope"
+          },
+          "409": {
+            "description": "Conflicting request state"
+          },
+          "422": {
+            "description": "Validation failed"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove a saved listing by listing ID",
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Account or permission denied"
+          },
+          "404": {
+            "description": "Resource unavailable or outside your scope"
+          },
+          "409": {
+            "description": "Conflicting request state"
+          },
+          "422": {
+            "description": "Validation failed"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        }
+      }
+    }
+  }
+}

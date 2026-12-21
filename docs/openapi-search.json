@@ -1,0 +1,812 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AqarSyriaNL listing discovery",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/listings": {
+      "get": {
+        "summary": "Search eligible listings",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Filter0"
+          },
+          {
+            "$ref": "#/components/parameters/Filter1"
+          },
+          {
+            "$ref": "#/components/parameters/Filter2"
+          },
+          {
+            "$ref": "#/components/parameters/Filter3"
+          },
+          {
+            "$ref": "#/components/parameters/Filter4"
+          },
+          {
+            "$ref": "#/components/parameters/Filter5"
+          },
+          {
+            "$ref": "#/components/parameters/Filter6"
+          },
+          {
+            "$ref": "#/components/parameters/Filter7"
+          },
+          {
+            "$ref": "#/components/parameters/Filter8"
+          },
+          {
+            "$ref": "#/components/parameters/Filter9"
+          },
+          {
+            "$ref": "#/components/parameters/Filter10"
+          },
+          {
+            "$ref": "#/components/parameters/Filter11"
+          },
+          {
+            "$ref": "#/components/parameters/Filter12"
+          },
+          {
+            "$ref": "#/components/parameters/Filter13"
+          },
+          {
+            "$ref": "#/components/parameters/Filter14"
+          },
+          {
+            "$ref": "#/components/parameters/Filter15"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            },
+            "description": "Offset page number."
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            },
+            "description": "Simple paginator page size."
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "openapi-listings.json#/components/schemas/PublicListing"
+                      }
+                    },
+                    "links": {
+                      "type": "object"
+                    },
+                    "meta": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "links",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid filter, incompatible units or unavailable criteria."
+          },
+          "429": {
+            "description": "Rate limited"
+          }
+        }
+      }
+    },
+    "/api/v1/listings/map": {
+      "get": {
+        "summary": "Search public reference centers",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Filter0"
+          },
+          {
+            "$ref": "#/components/parameters/Filter1"
+          },
+          {
+            "$ref": "#/components/parameters/Filter2"
+          },
+          {
+            "$ref": "#/components/parameters/Filter3"
+          },
+          {
+            "$ref": "#/components/parameters/Filter4"
+          },
+          {
+            "$ref": "#/components/parameters/Filter5"
+          },
+          {
+            "$ref": "#/components/parameters/Filter6"
+          },
+          {
+            "$ref": "#/components/parameters/Filter7"
+          },
+          {
+            "$ref": "#/components/parameters/Filter8"
+          },
+          {
+            "$ref": "#/components/parameters/Filter9"
+          },
+          {
+            "$ref": "#/components/parameters/Filter10"
+          },
+          {
+            "$ref": "#/components/parameters/Filter11"
+          },
+          {
+            "$ref": "#/components/parameters/Filter12"
+          },
+          {
+            "$ref": "#/components/parameters/Filter13"
+          },
+          {
+            "$ref": "#/components/parameters/Filter14"
+          },
+          {
+            "$ref": "#/components/parameters/Filter15"
+          },
+          {
+            "name": "north",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "description": "Bounding box edge."
+          },
+          {
+            "name": "south",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "description": "Bounding box edge."
+          },
+          {
+            "name": "east",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "description": "Bounding box edge."
+          },
+          {
+            "name": "west",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "description": "Bounding box edge."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 100
+            },
+            "description": "Maximum markers."
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "price": {
+                            "type": "string"
+                          },
+                          "currency_id": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "purpose": {
+                            "type": "string",
+                            "enum": [
+                              "sale",
+                              "rent"
+                            ]
+                          },
+                          "rental_period": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "property_type_id": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "public_latitude": {
+                            "type": "string"
+                          },
+                          "public_longitude": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "price",
+                          "currency_id",
+                          "purpose",
+                          "rental_period",
+                          "property_type_id",
+                          "public_latitude",
+                          "public_longitude"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "limit": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "truncated": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "limit",
+                        "truncated"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid filter, incompatible units or unavailable criteria."
+          },
+          "429": {
+            "description": "Rate limited"
+          }
+        }
+      }
+    },
+    "/api/v1/me/recommended-listings": {
+      "get": {
+        "summary": "Rank listings against an owned active preference",
+        "parameters": [
+          {
+            "name": "preference_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Defaults to the active default profile."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            },
+            "description": "Offset page number."
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            },
+            "description": "Simple paginator page size."
+          },
+          {
+            "name": "rental_period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 50
+            },
+            "description": "Exact stored rental period. A rent budget requires a period."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "match_score_desc"
+              ]
+            },
+            "description": "Weighted score descending."
+          }
+        ],
+        "security": [
+          {
+            "spaSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "$ref": "openapi-listings.json#/components/schemas/PublicListing"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "preference_id": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "match_score": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              "matched_criteria": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "importance": {
+                                      "type": "string",
+                                      "enum": [
+                                        "required",
+                                        "preferred",
+                                        "optional"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "importance"
+                                  ]
+                                }
+                              },
+                              "unmatched_criteria": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "importance": {
+                                      "type": "string",
+                                      "enum": [
+                                        "required",
+                                        "preferred",
+                                        "optional"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "importance"
+                                  ]
+                                }
+                              },
+                              "unknown_criteria": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "importance": {
+                                      "type": "string",
+                                      "enum": [
+                                        "required",
+                                        "preferred",
+                                        "optional"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "importance"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "preference_id",
+                              "match_score",
+                              "matched_criteria",
+                              "unmatched_criteria",
+                              "unknown_criteria"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "links": {
+                      "type": "object"
+                    },
+                    "meta": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "links",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Ineligible seeker"
+          },
+          "404": {
+            "description": "No eligible owned preference"
+          },
+          "422": {
+            "description": "Invalid filter, incompatible units or unavailable criteria."
+          },
+          "429": {
+            "description": "Rate limited"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "spaSession": {
+        "$ref": "openapi-listings.json#/components/securitySchemes/spaSession"
+      }
+    },
+    "schemas": {
+      "Filter": {
+        "type": "object",
+        "properties": {
+          "attribute_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "operator": {
+            "type": "string",
+            "enum": [
+              "eq",
+              "gte",
+              "lte",
+              "between",
+              "in"
+            ]
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": [
+                  "integer",
+                  "number",
+                  "boolean",
+                  "string"
+                ]
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "minItems": 1,
+                "maxItems": 100,
+                "uniqueItems": true
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": [
+                      "number",
+                      "string"
+                    ]
+                  },
+                  "max": {
+                    "type": [
+                      "number",
+                      "string"
+                    ]
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "attribute_id",
+          "operator",
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "parameters": {
+      "Filter0": {
+        "name": "keyword",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "description": "Literal substring of moderated title."
+      },
+      "Filter1": {
+        "name": "purpose",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "sale",
+            "rent"
+          ]
+        },
+        "description": "Required for price comparisons."
+      },
+      "Filter2": {
+        "name": "property_type_id",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "description": "Active property type. Required with attributes."
+      },
+      "Filter3": {
+        "name": "country_id",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "description": "Country of the target location."
+      },
+      "Filter4": {
+        "name": "location_id",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "description": "Public catalog location, including descendants."
+      },
+      "Filter5": {
+        "name": "location_ids[]",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 12,
+          "uniqueItems": true
+        },
+        "description": "Repeated query parameter. OR across selected locations."
+      },
+      "Filter6": {
+        "name": "currency_id",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "description": "Active currency. Required for price comparisons."
+      },
+      "Filter7": {
+        "name": "min_price",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "pattern": "^\\d{1,12}(?:\\.\\d{1,2})?$"
+        },
+        "description": "Inclusive decimal bound."
+      },
+      "Filter8": {
+        "name": "max_price",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "pattern": "^\\d{1,12}(?:\\.\\d{1,2})?$"
+        },
+        "description": "Inclusive decimal bound."
+      },
+      "Filter9": {
+        "name": "min_area",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "pattern": "^\\d{1,12}(?:\\.\\d{1,2})?$"
+        },
+        "description": "Inclusive decimal bound."
+      },
+      "Filter10": {
+        "name": "max_area",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "pattern": "^\\d{1,12}(?:\\.\\d{1,2})?$"
+        },
+        "description": "Inclusive decimal bound."
+      },
+      "Filter11": {
+        "name": "rental_period",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "description": "Exact stored rental period. A rent budget requires a period."
+      },
+      "Filter12": {
+        "name": "availability_status",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "available"
+          ]
+        },
+        "description": "Public availability."
+      },
+      "Filter13": {
+        "name": "amenity_ids[]",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxItems": 20,
+          "uniqueItems": true
+        },
+        "description": "Repeated parameter. All must match."
+      },
+      "Filter14": {
+        "name": "attributes",
+        "in": "query",
+        "description": "URL-encoded JSON array up to 8192 bytes. Typed values retain JSON types.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Filter"
+              },
+              "maxItems": 12,
+              "minItems": 1
+            }
+          }
+        }
+      },
+      "Filter15": {
+        "name": "sort",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "newest",
+            "oldest",
+            "price_asc",
+            "price_desc",
+            "area_asc",
+            "area_desc"
+          ]
+        },
+        "description": "Published time and ID break ties."
+      }
+    }
+  }
+}

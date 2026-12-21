@@ -67,3 +67,5 @@ First successful creation records historical completion, including an inactive p
 2. Set the second profile as default twice and deactivate it. Verify the first becomes default. Delete the final active profile and inspect the historical onboarding timestamp.
 3. Try changing type with an incompatible retained attribute. Expect 422. Repeat with replacement attributes.
 4. Request a foreign profile as another eligible seeker. Expect 404. Change personal residence and verify the desired locations remain intact.
+
+Phase 09 consumes active profiles through [personalized matching](property-matching.md).
