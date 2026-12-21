@@ -108,7 +108,14 @@ class ManageListing
                 'reason' => $reason, 'reviewed_at' => $this->timestamp(),
             ]);
 
-            return $this->transition($locked, $decision, $actor, $reason);
+            $result = $this->transition($locked, $decision, $actor, $reason);
+            RecordMarketplaceNotification::record('listing', $locked->id, match ($decision) {
+                ListingStatus::Published => 'approved',
+                ListingStatus::Rejected => 'rejected',
+                ListingStatus::Suspended => 'suspended',
+            }, (string) DB::table('listing_status_history')->where('listing_id', $locked->id)->max('id'));
+
+            return $result;
         });
     }
 
@@ -170,6 +177,8 @@ class ManageListing
                 'reason' => $reason, 'reviewed_at' => Carbon::now('UTC'),
                 'new_expires_at' => $approve ? $locked->expires_at : null,
             ])->save();
+
+            RecordMarketplaceNotification::record('listing_renewal', $locked->id, $approve ? 'approved' : 'rejected', (string) $request->id);
 
             return $request;
         });
@@ -245,6 +254,7 @@ class ManageListing
         if ($listing->publication_status === ListingStatus::Published && $listing->expires_at !== null && $listing->expires_at->lte($now)) {
             $listing->expired_at = $listing->expires_at;
             $this->transition($listing, ListingStatus::Expired, null, 'Publication deadline reached.');
+            RecordMarketplaceNotification::record('listing', $listing->id, 'expired', $listing->expires_at->format('YmdHis.u'));
         }
     }
 

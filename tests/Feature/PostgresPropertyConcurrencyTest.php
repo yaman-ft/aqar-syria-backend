@@ -6,6 +6,7 @@ use App\Actions\ManageContactRequest;
 use App\Actions\ManageListing;
 use App\Actions\ManagePreferences;
 use App\Actions\ManagePropertyMedia;
+use App\Actions\ManageVerification;
 use App\Actions\SaveListingFavorite;
 use App\Actions\SaveProperty;
 use App\Enums\AuthorizationRole;
@@ -25,6 +26,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -292,6 +294,47 @@ class PostgresPropertyConcurrencyTest extends TestCase
                     $this->assertSame('23505', $exception->errorInfo[0]);
                 }
             }
+        });
+    }
+
+    public function test_verification_submissions_and_reviews_serialize_on_the_subject(): void
+    {
+        $this->withIndependentWriters(function (Connection $other): void {
+            $user = User::factory()->create();
+            $admin = User::factory()->create();
+            $admin->assignRole(AuthorizationRole::WebsiteAdmin);
+            $disk = Storage::fake('verification-documents');
+            $action = app(ManageVerification::class);
+            $file = UploadedFile::fake()->createWithContent('fixture.pdf', 'test fixture');
+            $primary = DB::getDefaultConnection();
+            DB::statement("SET lock_timeout = '250ms'");
+
+            foreach (['submit', 'review'] as $step) {
+                DB::setDefaultConnection($other->getName());
+                $other->beginTransaction();
+                try {
+                    $record = $step === 'submit'
+                        ? $action->submit($user, 'user', $user->id, [$file])
+                        : $action->review($admin, $record->id, 'approve', null);
+                    DB::setDefaultConnection($primary);
+                    try {
+                        $step === 'submit'
+                            ? $action->submit($user, 'user', $user->id, [$file])
+                            : $action->review($admin, $record->id, 'reject', 'Concurrent review');
+                        $this->fail('Expected subject row contention.');
+                    } catch (QueryException $exception) {
+                        $this->assertSame('55P03', $exception->errorInfo[0]);
+                    }
+                    $other->commit();
+                } finally {
+                    DB::setDefaultConnection($primary);
+                }
+            }
+
+            $this->assertDatabaseCount('verification_requests', 1);
+            $this->assertDatabaseCount('trust_audit_entries', 1);
+            $this->assertCount(1, $disk->allFiles());
+            $this->assertDatabaseHas('verification_requests', ['id' => $record->id, 'status' => 'verified']);
         });
     }
 

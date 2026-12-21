@@ -35,6 +35,15 @@ return [
             'driver' => 'sync',
         ],
 
+        'marketplace' => [
+            'driver' => 'database',
+            'connection' => null,
+            'table' => 'jobs',
+            'queue' => 'marketplace',
+            'retry_after' => 120,
+            'after_commit' => false,
+        ],
+
         'database' => [
             'driver' => 'database',
             'connection' => env('DB_QUEUE_CONNECTION'),

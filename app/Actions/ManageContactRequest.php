@@ -45,6 +45,8 @@ class ManageContactRequest
             ])->save();
             $contact->statusChanges()->create(['actor_id' => $seeker->id, 'to_status' => ContactRequestStatus::New->value]);
 
+            RecordMarketplaceNotification::record('contact', $contact->id, 'created');
+
             return $contact;
         }, attempts: 3);
     }
@@ -56,6 +58,7 @@ class ManageContactRequest
             abort_unless($previous->allows($status), 409, 'That status transition is unavailable.');
             $contact->forceFill(['status' => $status])->save();
             $contact->statusChanges()->create(['actor_id' => $actor->id, 'from_status' => $previous->value, 'to_status' => $status->value]);
+            RecordMarketplaceNotification::record('contact', $contact->id, $status->value);
         });
     }
 

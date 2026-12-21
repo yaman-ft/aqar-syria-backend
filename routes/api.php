@@ -4,7 +4,9 @@ use App\Http\Controllers\AdvertiserContactRequestController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ListingController;
 use App\Http\Controllers\ListingFavoriteController;
+use App\Http\Controllers\ListingReportController;
 use App\Http\Controllers\ManagePropertyController;
+use App\Http\Controllers\MarketplaceNotificationController;
 use App\Http\Controllers\OrganizationApplicationController;
 use App\Http\Controllers\OrganizationContextController;
 use App\Http\Controllers\OrganizationController;
@@ -19,6 +21,7 @@ use App\Http\Controllers\RecommendedListingController;
 use App\Http\Controllers\ReferenceDataController;
 use App\Http\Controllers\SentContactRequestController;
 use App\Http\Controllers\UpdateMeController;
+use App\Http\Controllers\VerificationController;
 use App\Http\Middleware\PrivateResponse;
 use App\Models\ContactRequest;
 use App\Models\ListingFavorite;
@@ -43,6 +46,41 @@ Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
                 Route::get('{contactRequest}', 'show');
                 Route::patch('{contactRequest}/status', 'status')->name('contacts.status');
                 Route::post('{contactRequest}/notes', 'note')->name('contacts.notes');
+            });
+        });
+
+    Route::middleware(['marketplace.auth', PrivateResponse::class])
+        ->where([
+            'verification' => '[1-9][0-9]{0,17}', 'document' => '[1-9][0-9]{0,17}',
+            'report' => '[1-9][0-9]{0,17}', 'notification' => '[1-9][0-9]{0,17}',
+            'organization' => '[1-9][0-9]{0,17}', 'property' => '[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}',
+        ])->group(function () {
+            Route::controller(VerificationController::class)->group(function () {
+                Route::get('me/verifications', 'index')->name('verification.mine');
+                Route::get('me/verifications/{verification}', 'show');
+                Route::get('verifications/{verification}/documents/{document}', 'download');
+                Route::post('me/verifications', 'submit')->middleware('throttle:verifications')->name('verification.submit.user');
+                Route::post('organizations/{organization}/verifications', 'submit')->middleware('throttle:verifications')->name('verification.submit.organization');
+                Route::post('advertiser/properties/{property}/verifications', 'submit')->middleware('throttle:verifications')->name('verification.submit.property');
+                Route::get('admin/verifications', 'index')->name('verification.admin.index');
+                Route::get('admin/verifications/{verification}', 'show')->name('verification.admin.show');
+                Route::post('admin/verifications/{verification}/{decision}', 'review')
+                    ->whereIn('decision', ['approve', 'reject', 'revoke'])->name('verification.review');
+            });
+            Route::controller(ListingReportController::class)->group(function () {
+                Route::get('me/reports', 'index')->name('report.mine');
+                Route::get('me/reports/{report}', 'show');
+                Route::post('me/reports', 'submit')->middleware('throttle:listing-reports')->name('report.submit');
+                Route::get('admin/reports', 'index')->name('report.admin.index');
+                Route::get('admin/reports/{report}', 'show')->name('report.admin.show');
+                Route::patch('admin/reports/{report}/status', 'review')->name('report.review');
+            });
+            Route::controller(MarketplaceNotificationController::class)->group(function () {
+                Route::get('me/notifications', 'index');
+                Route::get('me/notifications/unread-count', 'unread');
+                Route::post('me/notifications/read-all', 'readAll');
+                Route::patch('me/notifications/{notification}/read', 'read');
+                Route::get('admin/audit-logs', 'audit');
             });
         });
 

@@ -47,6 +47,7 @@ class ManageOrganization
             $organization = Organization::whereNotNull('application_submitted_at')
                 ->lockForUpdate()->findOrFail($application->id);
 
+            Gate::forUser($reviewer->fresh() ?? abort(403))->authorize('access-platform-admin');
             abort_unless($organization->status === OrganizationStatus::Pending->value, 409, 'This application has already been reviewed.');
             abort_if((int) $organization->created_by === $reviewer->id, 403, 'An independent reviewer is required.');
 
@@ -72,6 +73,8 @@ class ManageOrganization
                 'reviewed_by' => $reviewer->id,
                 'rejection_reason' => $approve ? null : $reason,
             ])->save();
+
+            RecordMarketplaceNotification::record('organization_application', $organization->id, $approve ? 'approved' : 'rejected');
 
             return $organization;
         });

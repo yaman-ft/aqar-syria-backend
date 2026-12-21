@@ -52,3 +52,5 @@ Store physical properties separately from their listings, and track property ava
 Phase 09 extends [public search](docs/listing-search.md) and adds [private matching](docs/property-matching.md).
 
 Phase 10 adds [listing favorites and contact requests](docs/favorites-and-contact-requests.md). It preserves the UUID-based physical property favorites and uses each contact request as a lead with private notes and audited transitions.
+
+Phase 11 adds [verification](docs/verification.md), [listing reports](docs/listing-reports.md), [marketplace notifications](docs/notifications.md) and [trust audit history](docs/audit-logging.md). Run AuthorizationSeeder during rollout and start the marketplace database worker after applying migrations.

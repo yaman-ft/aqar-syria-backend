@@ -16,6 +16,9 @@ enum AuthorizationPermission: string
     case UpdateAssignedProperty = 'organization.properties.update-assigned';
     case UpdateAssignedPropertyAvailability = 'organization.properties.update-assigned-availability';
     case ManageAssignedPropertyMedia = 'organization.properties.manage-assigned-media';
+    case ReviewVerifications = 'platform.verifications.review';
+    case ReviewListingReports = 'platform.reports.review';
+    case ViewTrustAudit = 'platform.audit.view';
     case AccessPlatformAdmin = 'platform.admin.access';
 
     public function isOrganizationScoped(): bool

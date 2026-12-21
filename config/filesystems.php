@@ -30,6 +30,13 @@ return [
 
     'disks' => [
 
+        'verification-documents' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/verification-documents'),
+            'visibility' => 'private',
+            'throw' => true,
+        ],
+
         'property-media' => [
             'driver' => 'local',
             'root' => storage_path('app/private/property-media'),

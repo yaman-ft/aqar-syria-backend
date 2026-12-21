@@ -1,0 +1,13 @@
+# Verification
+
+Submit multipart documents[] to POST /api/v1/me/verifications for identity, /api/v1/organizations/{organization}/verifications for an active managed organization, or /api/v1/advertiser/properties/{property}/verifications for an owned or managed property. Active, email-verified sessions are required. The server derives ownership and reviewers. An employee assignment does not authorize submission or document access.
+
+A new request is pending_review. One pending or verified request is allowed per subject. Reviewers with platform.verifications.review can approve or reject pending requests and revoke verified requests. Rejection and revocation require a reason of at most 1000 characters. For example, POST /api/v1/admin/verifications/42/reject with {"reason":"Please submit a legible document"}. A previously rejected or revoked subject can be resubmitted. Independent review excludes the submitter and subject owners or managers. Verification approval does not grant roles, approve an application, or publish a listing.
+
+Requests link to exactly one subject by foreign key. Identity and property status are derived from requests. Without a verified request there is no verified identity or property status. Organizations reuse verification_status. A verified organization indicator records a document review and carries no legal ownership guarantee. Identity and property indicators remain private. History uses trust_audit_entries. The sender retains receipt metadata, while reading a request's detail or documents requires current subject authority or the platform reviewer permission.
+
+Use GET /api/v1/verifications/{verification}/documents/{document}. The API uses generated paths on the private verification-documents disk, verifies MIME using fileinfo, decodes JPEG and PNG with GD and checks PDF header and cross-reference structure. Structural PDF checks are limited. Files are downloaded as attachments with no-store and nosniff. Defaults are 5 files of at most 10 MiB each, configured with VERIFICATION_DOCUMENT_COUNT and VERIFICATION_DOCUMENT_KIB within those ceilings. PHP and proxy upload limits must accommodate the configured request size.
+
+Keep decisions and files pending an approved retention policy. Compensating cleanup attempts deletion on submission failure. If deletion fails or a process crashes, an operator should reconcile generated files against committed verification_documents and review unresolved references before deletion. Production requires malware quarantine and scanning, access-controlled encryption at rest, encrypted backups and a retention and deletion policy. This application does not certify uploaded files as malware-free. Never publish or symlink this disk.
+
+[API contract](openapi-verifications.json)
