@@ -56,3 +56,5 @@ The command adds `website_admin` to the exact account identified by numeric ID a
 PropertyPreferencePolicy requires PropertySeeker with marketplace.preferences.manage-own on the web guard. All preference queries are scoped to the session user. See [seeker preferences](seeker-preferences.md).
 
 Phase 11 provisions platform.verifications.review, platform.reports.review and platform.audit.view on WebsiteAdmin. Each also requires the existing platform access permission and an active verified account. Property owners and authorized organization managers may submit documents for their subjects. The original submitter and designated reviewers have private document access subject to current authorization.
+
+Phase 12 adds an independent panel permission and resource-specific scopes. See [Administration permissions](admin-permissions.md).

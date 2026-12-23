@@ -53,3 +53,5 @@ Audit date: 2026-12-05. Scope: the available Laravel working copy, local depende
 | PHPUnit | 8 passed, 30 assertions, isolated SQLite memory database |
 
 Testing used array sessions, cache and mail, synchronous queue, and explicit SQLite configuration. No application database was reset or queried. The suite has four auth feature tests, two legacy data tests, one root response test and one placeholder unit test. It exercises data relationships and the SQLite account UUID backfill, with no PostgreSQL, browser CSRF/CORS, reset or verification round-trip, tenant isolation, public field privacy, or listing lifecycle coverage. Separate in-memory probes reproduced the default seeder's UUID constraint failure and the missing reset notification route.
+
+Phase 12 adds the [Filament administration panel](admin-panel.md) for platform administrators.

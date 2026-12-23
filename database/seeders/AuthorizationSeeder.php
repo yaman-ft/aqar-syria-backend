@@ -33,7 +33,9 @@ class AuthorizationSeeder extends Seeder
                     ],
                     RoleName::CompanyEmployee => [PermissionName::ViewOrganization, PermissionName::UpdateAssignedProperty],
                     RoleName::Developer => [PermissionName::ViewOrganization, PermissionName::ManageOrganizationProperties],
-                    RoleName::WebsiteAdmin => [PermissionName::AccessPlatformAdmin, PermissionName::ReviewVerifications, PermissionName::ReviewListingReports, PermissionName::ViewTrustAudit],
+                    RoleName::WebsiteAdmin => [PermissionName::AccessPlatformAdmin, PermissionName::ReviewVerifications, PermissionName::ReviewListingReports, PermissionName::ViewTrustAudit,
+                        PermissionName::AccessAdminPanel, PermissionName::ManagePlatformAccounts, PermissionName::ViewPlatformProperties,
+                        PermissionName::ViewPlatformSystem, PermissionName::ManageReferenceCatalog],
                 };
 
                 Role::findOrCreate($role->value, RoleName::GUARD)

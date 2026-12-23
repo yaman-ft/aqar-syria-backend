@@ -19,6 +19,11 @@ enum AuthorizationPermission: string
     case ReviewVerifications = 'platform.verifications.review';
     case ReviewListingReports = 'platform.reports.review';
     case ViewTrustAudit = 'platform.audit.view';
+    case AccessAdminPanel = 'platform.panel.access';
+    case ManagePlatformAccounts = 'platform.accounts.manage';
+    case ViewPlatformProperties = 'platform.properties.view';
+    case ViewPlatformSystem = 'platform.system.view';
+    case ManageReferenceCatalog = 'platform.reference.manage';
     case AccessPlatformAdmin = 'platform.admin.access';
 
     public function isOrganizationScoped(): bool

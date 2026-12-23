@@ -2,7 +2,13 @@
 
 namespace App\Models;
 
+use App\Enums\AuthorizationPermission;
+use App\Policies\TrustPolicy;
 use Database\Factories\UserFactory;
+use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,10 +23,10 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable implements FilamentUser, HasAppAuthentication, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable, SoftDeletes;
+    use HasFactory, HasRoles, InteractsWithAppAuthentication, Notifiable, SoftDeletes;
 
     public const ACTIVE = 'active';
 
@@ -38,7 +44,13 @@ class User extends Authenticatable implements MustVerifyEmail
 
     protected $fillable = ['first_name', 'last_name', 'name', 'email', 'phone', 'password'];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'app_authentication_secret'];
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $panel->getId() === 'admin'
+            && app(TrustPolicy::class)->platform($this, AuthorizationPermission::AccessAdminPanel);
+    }
 
     public function isActive(): bool
     {
