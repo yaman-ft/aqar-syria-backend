@@ -3,13 +3,16 @@
 namespace App\Actions;
 
 use App\Enums\AuthorizationRole;
+use App\Jobs\SendEmailVerification;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Role;
+use Throwable;
 
 class RegisterUser
 {
@@ -30,7 +33,14 @@ class RegisterUser
                 $user->profile()->create();
                 $user->assignRole(Role::firstOrCreate(['name' => $role->value, 'guard_name' => AuthorizationRole::GUARD]));
 
-                DB::afterCommit(fn () => $user->sendEmailVerificationNotification());
+                DB::afterCommit(function () use ($user): void {
+                    try {
+                        SendEmailVerification::dispatch($user->id);
+                    } catch (Throwable) {
+                        // Registration has committed. The user can request another verification email.
+                        Log::warning('Initial email verification could not be dispatched.', ['user_id' => $user->id]);
+                    }
+                });
 
                 return $user;
             });

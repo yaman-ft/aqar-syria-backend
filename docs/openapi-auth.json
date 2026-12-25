@@ -82,7 +82,7 @@
         },
         "responses": {
           "201": {
-            "description": "Account created, verification requested",
+            "description": "Account created. Verification dispatch is best effort after commit. Registration does not start an authenticated session.",
             "content": {
               "application/json": {
                 "schema": {
@@ -514,7 +514,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Generic acknowledgement",
+            "description": "Verification requested if the account is unverified. Delivery is not guaranteed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -555,6 +555,16 @@
           },
           "429": {
             "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Verification dispatch temporarily unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -610,6 +620,17 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Browser navigation to the configured marketplace dashboard after verification",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
                 }
               }
             }

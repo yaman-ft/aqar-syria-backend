@@ -8,6 +8,7 @@ use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\Channels\MailChannel;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -17,6 +18,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Tests\TestCase;
 
 class AuthApiTest extends TestCase
@@ -54,6 +56,45 @@ class AuthApiTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('email');
 
         $this->assertDatabaseCount('users', 1);
+    }
+
+    public function test_mail_failure_after_commit_returns_created_and_allows_resending(): void
+    {
+        $this->mock(MailChannel::class, fn ($mail) => $mail->shouldReceive('send')->twice()
+            ->andThrow(new TransportException('Test transport unavailable.')));
+
+        $registration = $this->registration(['account_type' => 'owner', 'phone' => '+31 20 123 4567']);
+        $this->postJson('/api/v1/register', $registration)->assertCreated()
+            ->assertJsonPath('data.authorization_roles', ['property_owner'])
+            ->assertJsonPath('data.email_verified_at', null);
+        $user = User::where('email', 'ahmad@example.test')->sole();
+        $this->assertTrue(Hash::check($registration['password'], $user->password));
+        $this->assertDatabaseHas('user_profiles', ['user_id' => $user->id]);
+        $this->assertSame($registration['phone'], $user->phone);
+        $this->assertGuest('web');
+        $this->postJson('/api/v1/register', $registration)
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->assertDatabaseCount('users', 1);
+        $this->actingAs($user, 'web')->postJson('/api/v1/email/verification-notification')
+            ->assertServiceUnavailable()
+            ->assertExactJson(['message' => 'Verification email is temporarily unavailable.']);
+    }
+
+    public function test_resend_does_not_duplicate_queued_verification(): void
+    {
+        config(['queue.default' => 'database']);
+        Notification::fake();
+
+        $this->postJson('/api/v1/register', $this->registration())->assertCreated();
+        $user = User::where('email', 'ahmad@example.test')->sole();
+        $this->assertDatabaseCount('jobs', 1);
+        Notification::assertNothingSent();
+
+        $this->actingAs($user, 'web')->postJson('/api/v1/email/verification-notification')->assertOk();
+        $this->assertDatabaseCount('jobs', 1);
+        $this->artisan('queue:work', ['--once' => true])->assertSuccessful();
+        Notification::assertSentToTimes($user, VerifyEmail::class, 1);
+        $this->assertDatabaseCount('jobs', 0);
     }
 
     public function test_failed_profile_creation_rolls_back_registration_and_skips_verification(): void
@@ -177,6 +218,22 @@ class AuthApiTest extends TestCase
         $this->getJson($url)->assertOk();
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
         $this->getJson($url)->assertOk()->assertJsonPath('message', 'Email already verified.');
+    }
+
+    public function test_browser_verification_redirects_to_the_configured_marketplace(): void
+    {
+        config(['app.spa_url' => 'https://marketplace.example.test']);
+        $user = User::factory()->unverified()->create();
+        $url = URL::temporarySignedRoute('verification.verify', now()->addMinutes(5), [
+            'id' => $user->id, 'hash' => sha1($user->email),
+        ]);
+
+        $this->get($url, ['Accept' => 'text/html'])->assertRedirect('https://marketplace.example.test/dashboard')
+            ->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+        $this->assertGuest('web');
+        $this->get($url, ['Accept' => '*/*'])->assertOk()
+            ->assertJsonPath('message', 'Email already verified.');
     }
 
     public function test_only_authenticated_unverified_accounts_receive_resends(): void

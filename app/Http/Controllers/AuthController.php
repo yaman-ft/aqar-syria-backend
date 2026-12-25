@@ -9,9 +9,11 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\ResetPasswordRequest;
 use App\Http\Resources\UserResource;
+use App\Jobs\SendEmailVerification;
 use App\Models\User;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -19,6 +21,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Timebox;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
+use Throwable;
 
 class AuthController extends Controller
 {
@@ -26,7 +29,7 @@ class AuthController extends Controller
     {
         $user = $registerUser->handle($request->validated());
 
-        return response()->json(['data' => new UserResource($user->load('roles')), 'message' => 'Registration successful. Please verify your email.'], 201);
+        return response()->json(['data' => new UserResource($user->load('roles')), 'message' => 'Account created. Sign in to manage email verification.'], 201);
     }
 
     public function login(LoginRequest $request): JsonResponse
@@ -95,29 +98,45 @@ class AuthController extends Controller
         return response()->json(['message' => 'Password reset successfully.']);
     }
 
-    public function verify(int $id, string $hash): JsonResponse
+    public function verify(Request $request, int $id, string $hash): JsonResponse|RedirectResponse
     {
         $user = User::findOrFail($id);
         abort_unless($user->isActive() && hash_equals($hash, sha1($user->getEmailForVerification())), 403);
 
-        if ($user->hasVerifiedEmail()) {
-            return response()->json(['message' => 'Email already verified.']);
-        }
-
-        if (User::whereKey($user->getKey())->where('status', User::ACTIVE)->where('email', $user->email)
-            ->whereNull('email_verified_at')->update(['email_verified_at' => now()])) {
+        $alreadyVerified = $user->hasVerifiedEmail();
+        $verified = ! $alreadyVerified
+            && User::whereKey($user->getKey())->where('status', User::ACTIVE)->where('email', $user->email)
+                ->whereNull('email_verified_at')->update(['email_verified_at' => now()]);
+        if ($verified) {
             event(new Verified($user->refresh()));
+        } elseif (! $alreadyVerified) {
+            $user->refresh();
+            abort_unless($user->isActive() && $user->hasVerifiedEmail()
+                && hash_equals($hash, sha1($user->getEmailForVerification())), 403);
         }
 
-        return response()->json(['message' => 'Email verified successfully.']);
+        if ($request->prefers(['application/json', 'text/html']) === 'text/html') {
+            return redirect()->away(rtrim(config('app.spa_url'), '/').'/dashboard')
+                ->header('Referrer-Policy', 'no-referrer')
+                ->header('Cache-Control', 'private, no-store');
+        }
+
+        return response()->json(['message' => $verified ? 'Email verified successfully.' : 'Email already verified.']);
     }
 
     public function resendVerification(Request $request): JsonResponse
     {
-        if (! $request->user()->hasVerifiedEmail()) {
-            $request->user()->sendEmailVerificationNotification();
+        $user = $request->user();
+        if (! $user->hasVerifiedEmail()) {
+            try {
+                SendEmailVerification::dispatch($user->id);
+            } catch (Throwable) {
+                Log::warning('Email verification resend could not be dispatched.', ['user_id' => $user->id]);
+
+                return response()->json(['message' => 'Verification email is temporarily unavailable.'], 503);
+            }
         }
 
-        return response()->json(['message' => 'If verification is pending, a link has been sent.']);
+        return response()->json(['message' => 'If verification is pending, a new email was requested.']);
     }
 }
