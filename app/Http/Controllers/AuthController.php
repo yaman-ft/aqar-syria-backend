@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\RegisterUser;
 use App\Actions\ResetUserPassword;
+use App\Enums\AuthorizationRole;
 use App\Http\Requests\ForgotPasswordRequest;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
@@ -42,8 +43,12 @@ class AuthController extends Controller
 
         abort_unless($user->isActive(), 403, 'This account is not active.');
 
+        abort_if($user->hasRole(AuthorizationRole::WebsiteAdmin->value, AuthorizationRole::GUARD), 403,
+            'Website administrator accounts must use the administration panel.');
+
         $guard = Auth::guard('web');
         $guard->logoutCurrentDevice();
+        $request->session()->forget(['admin.panel_user', 'admin.panel_session', 'active_organization']);
         $guard->login($user, $request->boolean('remember_me'));
         $user->forceFill(['last_login_at' => now()])->save();
 
@@ -69,7 +74,7 @@ class AuthController extends Controller
         $timebox->call(function () use ($request): void {
             $user = User::findByNormalizedEmail($request->validated('email'));
 
-            if ($user?->isActive()) {
+            if ($user?->isActive() && ! $user->hasRole(AuthorizationRole::WebsiteAdmin->value, AuthorizationRole::GUARD)) {
                 try {
                     Password::sendResetLink(['email' => $user->email, 'status' => User::ACTIVE]);
                 } catch (TransportExceptionInterface) {

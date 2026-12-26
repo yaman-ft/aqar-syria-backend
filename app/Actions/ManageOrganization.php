@@ -54,6 +54,7 @@ class ManageOrganization
             if ($approve) {
                 $applicant = $organization->creator()->lockForUpdate()->first();
                 abort_unless($applicant?->isActive() && $applicant->hasVerifiedEmail(), 409, 'The applicant must have an active verified account.');
+                abort_if($applicant->hasRole(AuthorizationRole::WebsiteAdmin), 409, 'An administrative identity cannot join an organization.');
 
                 $membership = $organization->memberships()->create([
                     'user_id' => $applicant->id,

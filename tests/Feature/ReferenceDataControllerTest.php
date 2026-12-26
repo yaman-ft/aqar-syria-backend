@@ -24,10 +24,13 @@ class ReferenceDataControllerTest extends TestCase
         $this->seed(ReferenceDataSeeder::class);
         $apartment = PropertyType::where('code', 'apartment')->sole();
         $apartment->update(['name_en' => 'Client label', 'sort_order' => 999]);
+        $aleppo = Location::where('code', 'sy-aleppo-governorate')->sole();
+        $aleppo->update(['name_en' => 'Client governorate label']);
         $this->seed(ReferenceDataSeeder::class);
 
+        $this->assertDatabaseHas('locations', ['id' => $aleppo->id, 'name_en' => 'Client governorate label']);
         $this->assertDatabaseCount('countries', 1);
-        $this->assertDatabaseCount('locations', 4);
+        $this->assertDatabaseCount('locations', 17);
         $this->assertDatabaseCount('property_types', 12);
         $this->assertDatabaseCount('attributes', 26);
         $this->assertDatabaseHas('property_types', ['id' => $apartment->id, 'name_en' => 'Client label']);
@@ -53,7 +56,11 @@ class ReferenceDataControllerTest extends TestCase
         $governorate = Location::where('code', 'sy-damascus-governorate')->sole();
 
         $this->getJson('/api/v1/locations?per_page=2')->assertOk()->assertJsonCount(2, 'data')
-            ->assertJsonPath('meta.total', 4)->assertJsonPath('meta.per_page', 2);
+            ->assertJsonPath('meta.total', 17)->assertJsonPath('meta.per_page', 2);
+        $this->getJson("/api/v1/locations?country_id={$country->id}&type=governorate")
+            ->assertOk()->assertJsonCount(14, 'data')
+            ->assertJsonPath('data.0.code', 'sy-damascus-governorate')
+            ->assertJsonPath('data.13.code', 'sy-deir-ez-zor-governorate');
         $parentId = strtoupper($city->id);
         $this->getJson("/api/v1/locations?country_id={$country->id}&parent_id={$parentId}&type=district")
             ->assertOk()->assertJsonCount(1, 'data')
@@ -63,7 +70,7 @@ class ReferenceDataControllerTest extends TestCase
             ->assertJsonMissingPath('data.0.district');
 
         $governorate->update(['is_active' => false]);
-        $this->getJson('/api/v1/locations')->assertOk()->assertJsonCount(1, 'data')
+        $this->getJson('/api/v1/locations')->assertOk()->assertJsonCount(14, 'data')
             ->assertJsonPath('data.0.location_type', 'country');
 
         $country->update(['is_active' => false]);

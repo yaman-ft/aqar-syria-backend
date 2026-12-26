@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Enums\AuthorizationRole;
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,7 @@ class ResetUserPassword
             $matches = User::emailMatches($credentials['email'])->limit(2)->lockForUpdate()->get();
             $user = $matches->count() === 1 ? $matches->first() : null;
 
-            if (! $user?->isActive()) {
+            if (! $user?->isActive() || $user->hasRole(AuthorizationRole::WebsiteAdmin->value, AuthorizationRole::GUARD)) {
                 return null;
             }
 

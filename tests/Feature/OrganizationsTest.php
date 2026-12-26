@@ -65,16 +65,18 @@ class OrganizationsTest extends TestCase
         $this->postJson("/api/v1/admin/organization-applications/{$id}/decision", ['decision' => 'approve'])->assertForbidden();
         $this->assertDatabaseCount('organization_members', 0);
 
-        $this->actingAs($reviewer, 'web')->getJson('/api/v1/organization-applications')->assertOk()->assertJsonCount(0, 'data');
+        $this->actingAsPanel($reviewer)->getJson('/api/v1/organization-applications')->assertForbidden();
         $this->getJson('/api/v1/admin/organization-applications')->assertOk()->assertJsonPath('data.0.id', $id);
         $this->postJson("/api/v1/admin/organization-applications/{$id}/decision", ['decision' => 'approve'])->assertOk()
             ->assertJsonPath('data.status', 'active')->assertJsonPath('data.verification_status', 'unverified');
         $this->postJson("/api/v1/admin/organization-applications/{$id}/decision", ['decision' => 'approve'])->assertConflict();
         $this->assertDatabaseCount('organization_members', 1);
         $this->assertFalse($applicant->fresh()->hasRole(AuthorizationRole::CompanyAdmin));
-        $this->getJson("/api/v1/organizations/{$id}")->assertNotFound();
+        $this->getJson("/api/v1/organizations/{$id}")->assertForbidden();
 
-        $this->actingAs($applicant, 'web')->getJson("/api/v1/organizations/{$id}")->assertOk()
+        $this->actingAs($applicant, 'web')->getJson('/api/v1/me')->assertOk()
+            ->assertJsonFragment(['marketplace_capabilities' => ['organization_workspace']]);
+        $this->getJson("/api/v1/organizations/{$id}")->assertOk()
             ->assertJsonPath('data.name_en', 'Example Realty')->assertJsonMissingPath('data.reviewed_by');
     }
 
@@ -83,16 +85,20 @@ class OrganizationsTest extends TestCase
         $this->seed(AuthorizationSeeder::class);
         $founder = User::factory()->create();
         $reviewer = User::factory()->create();
-        $founder->assignRole(AuthorizationRole::WebsiteAdmin);
         $reviewer->assignRole(AuthorizationRole::WebsiteAdmin);
 
         $id = $this->actingAs($founder, 'web')->postJson('/api/v1/organizations', [
             'name_ar' => 'شركة تطوير', 'name_en' => 'Development Co', 'organization_type' => 'developer',
         ])->assertCreated()->json('data.id');
 
-        $this->postJson("/api/v1/admin/organization-applications/{$id}/decision", ['decision' => 'approve'])->assertForbidden();
+        $founder->assignRole(AuthorizationRole::WebsiteAdmin);
+        $this->actingAsPanel($founder)->postJson("/api/v1/admin/organization-applications/{$id}/decision", ['decision' => 'approve'])->assertForbidden();
         $this->assertDatabaseCount('organization_members', 0);
-        $this->actingAs($reviewer, 'web')->postJson("/api/v1/admin/organization-applications/{$id}/decision", [
+        $this->actingAsPanel($reviewer)->postJson("/api/v1/admin/organization-applications/{$id}/decision", [
+            'decision' => 'approve',
+        ])->assertConflict();
+        $founder->removeRole(AuthorizationRole::WebsiteAdmin);
+        $this->postJson("/api/v1/admin/organization-applications/{$id}/decision", [
             'decision' => 'approve',
         ])->assertOk()->assertJsonPath('data.organization_type', 'developer');
 
@@ -114,7 +120,7 @@ class OrganizationsTest extends TestCase
         $id = $this->actingAs($applicant, 'web')->postJson('/api/v1/organizations', [
             'name_ar' => 'مكتب', 'name_en' => 'Agency', 'organization_type' => 'agency',
         ])->assertCreated()->json('data.id');
-        $this->actingAs($reviewer, 'web')->postJson("/api/v1/admin/organization-applications/{$legacy->id}/decision", [
+        $this->actingAsPanel($reviewer)->postJson("/api/v1/admin/organization-applications/{$legacy->id}/decision", [
             'decision' => 'approve',
         ])->assertNotFound();
         $this->postJson("/api/v1/admin/organization-applications/{$id}/decision", ['decision' => 'reject'])

@@ -6,10 +6,13 @@ use App\Models\Property;
 use Database\Seeders\RealEstateSeeder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\DB;
+use Tests\IsolatesLegacyMigrations;
 use Tests\TestCase;
 
 class PropertyDomainMigrationTest extends TestCase
 {
+    use IsolatesLegacyMigrations;
+
     public function test_upgrade_preserves_property_uuid_location_payload_and_dependent_rows(): void
     {
         $paths = collect(glob(database_path('migrations/*.php')))

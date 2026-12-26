@@ -16,6 +16,8 @@ class RequirePanelSession
         $panel = Filament::getPanel('admin');
         abort_unless($user instanceof User && $user->canAccessPanel($panel), 403);
         if (! self::authorizedSession($request, $user)) {
+            abort_if($request->is('api/*'), 403, 'An administration panel session is required.');
+
             return redirect()->guest($panel->getLoginUrl());
         }
 
@@ -24,7 +26,7 @@ class RequirePanelSession
 
     public static function authorizedSession(Request $request, User $user): bool
     {
-        return $request->session()->get('admin.panel_user') === $user->id
+        return $request->hasSession() && $request->session()->get('admin.panel_user') === $user->id
             && $request->session()->get('admin.panel_session') === $request->session()->getId();
     }
 }

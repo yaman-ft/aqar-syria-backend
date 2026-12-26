@@ -70,14 +70,15 @@ class TrustAndNotificationsTest extends TestCase
         $this->getJson(self::API.'/admin/verifications')->assertForbidden();
         $this->actor->assignRole(AuthorizationRole::WebsiteAdmin);
         $review = self::API."/admin/verifications/$id";
-        $this->actingAs($this->actor)->postJson($review.'/approve')->assertForbidden();
-        $this->actingAs($this->admin)->postJson($review.'/reject')->assertUnprocessable();
+        $this->actingAsPanel($this->actor)->postJson($review.'/approve')->assertForbidden();
+        $this->actingAsPanel($this->admin)->postJson($review.'/reject')->assertUnprocessable();
         $this->postJson($review.'/reject', ['reason' => 'Needs a legible document'])->assertOk()->assertJsonPath('data.status', 'rejected');
+        $this->actor->removeRole(AuthorizationRole::WebsiteAdmin);
         $new = $this->actingAs($this->actor)->postJson($url, ['documents' => [$this->image()]])->assertCreated()->json('data.id');
         $this->travel(61)->seconds();
         $this->postJson($url, ['documents' => [$this->image()]])->assertConflict();
         $review = self::API."/admin/verifications/$new";
-        $this->actingAs($this->admin)->postJson($review.'/approve')->assertOk()->assertJsonPath('data.status', 'verified');
+        $this->actingAsPanel($this->admin)->postJson($review.'/approve')->assertOk()->assertJsonPath('data.status', 'verified');
         $this->postJson($review.'/revoke', ['reason' => 'Document expired'])->assertOk()->assertJsonPath('data.status', 'revoked');
         $audit = $this->getJson(self::API.'/admin/audit-logs')->assertOk()->assertJsonCount(3, 'data');
         $audit->assertDontSee('Document expired');
@@ -115,7 +116,7 @@ class TrustAndNotificationsTest extends TestCase
         $this->assertSame('pending_review', $org->refresh()->verification_status);
         $document = VerificationDocument::query()->sole();
         $this->actingAs($employee)->getJson(self::API."/verifications/$id/documents/$document->id")->assertNotFound();
-        $this->actingAs($this->admin)->postJson(self::API."/admin/verifications/$id/approve")->assertOk();
+        $this->actingAsPanel($this->admin)->postJson(self::API."/admin/verifications/$id/approve")->assertOk();
         $this->assertSame('verified', $org->refresh()->verification_status);
         $this->assertSame('active', $org->status);
         $manager->update(['membership_status' => 'suspended']);
@@ -138,7 +139,7 @@ class TrustAndNotificationsTest extends TestCase
         $this->postJson($url, $payload)->assertConflict();
         $this->actingAs($this->actor)->getJson("$url/$id")->assertNotFound();
         $this->patchJson(self::API."/admin/reports/$id/status", ['status' => 'resolved', 'reason' => 'Reviewed'])->assertForbidden();
-        $this->actingAs($this->admin)->patchJson(self::API."/admin/reports/$id/status", ['status' => 'resolved', 'reason' => 'Reviewed'])->assertOk();
+        $this->actingAsPanel($this->admin)->patchJson(self::API."/admin/reports/$id/status", ['status' => 'resolved', 'reason' => 'Reviewed'])->assertOk();
         $this->patchJson(self::API."/admin/reports/$id/status", ['status' => 'dismissed', 'reason' => 'Already closed'])->assertConflict();
         $this->assertSame('published', $listing->refresh()->publication_status->value);
         $listing->delete();
@@ -154,7 +155,7 @@ class TrustAndNotificationsTest extends TestCase
         $reporter = User::factory()->create();
         $this->actingAs($reporter)->postJson(self::API.'/me/reports', ['listing_id' => $listing->id, 'reason' => 'fraud', 'description' => 'secret details'])->assertCreated();
         $id = DB::table('listing_reports')->value('id');
-        $this->actingAs($this->admin)->patchJson(self::API."/admin/reports/$id/status", ['status' => 'dismissed', 'reason' => 'secret resolution'])->assertOk();
+        $this->actingAsPanel($this->admin)->patchJson(self::API."/admin/reports/$id/status", ['status' => 'dismissed', 'reason' => 'secret resolution'])->assertOk();
         DB::beginTransaction();
         RecordMarketplaceNotification::record('report', 999, 'dismissed');
         DB::rollBack();

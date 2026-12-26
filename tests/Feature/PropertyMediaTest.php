@@ -247,7 +247,7 @@ class PropertyMediaTest extends TestCase
         $reviewer = User::factory()->create();
         $reviewer->assignRole(AuthorizationRole::WebsiteAdmin);
         $this->getJson($admin.'/media')->assertForbidden();
-        $preview = $this->actingAs($reviewer, 'web')->getJson($admin.'/media')->assertOk()->assertJsonCount(1, 'data')->json('data.0');
+        $preview = $this->actingAsPanel($reviewer)->getJson($admin.'/media')->assertOk()->assertJsonCount(1, 'data')->json('data.0');
         $this->get($preview['url'])->assertOk();
         $this->postJson($admin.'/approve', ['reason' => 'Reviewed image snapshot.'])->assertOk();
         $this->getJson($public)->assertOk()->assertJsonCount(1, 'data.media')
@@ -263,7 +263,7 @@ class PropertyMediaTest extends TestCase
         $this->artisan('listings:expire')->assertSuccessful();
         $this->assertDatabaseHas('media', ['id' => $first, 'removed_at' => null]);
         $renewal = $this->actingAs($owner, 'web')->postJson($advertiser.'/renew')->assertCreated()->json('data.id');
-        $this->actingAs($reviewer, 'web')->postJson("/api/v1/admin/renewals/{$renewal}/approve", ['reason' => 'Reviewed.'])->assertOk();
+        $this->actingAsPanel($reviewer)->postJson("/api/v1/admin/renewals/{$renewal}/approve", ['reason' => 'Reviewed.'])->assertOk();
         $this->get($file)->assertOk();
         $this->get($public.'/media/'.$second.'/display')->assertNotFound();
         $this->postJson($admin.'/suspend', ['reason' => 'New review required.'])->assertOk();

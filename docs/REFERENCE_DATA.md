@@ -6,7 +6,7 @@ The existing locations table remains the only location table. Its primary key an
 
 The three legacy profile reference columns are unconstrained numeric placeholders. The migration renames them with a legacy_ prefix and creates nullable references under the original names. A residence uses the existing location UUID, while country and currency use bigint catalog IDs. Preserve unresolved values for a later explicit mapping. Numeric values do not establish a relationship to new seed IDs.
 
-The seeder is explicit and preserves existing catalog edits on repeat runs. Seeded Syrian geography and legal ownership labels are provisional and carry requires_client_confirmation. The seed contains a sample location hierarchy rather than a complete geographic registry. Obtain client confirmation on labels, geographic coverage and catalog rules before production selection.
+The seeder is explicit and preserves existing catalog edits on repeat runs. Seeded Syrian geography and legal ownership labels are provisional and carry requires_client_confirmation. Phase 14.6 seeds all 14 Syrian governorate roots under the SY country. Only Damascus includes sample descendants. Existing canonical IDs, catalog edits and the linked legacy district are preserved. Obtain client confirmation on labels, geographic coverage and catalog rules before production selection.
 
 Before rollout, rehearse on an isolated copy, compare existing property UUID relationships and profile legacy values, and review unclassified locations and unresolved profile references. Use a forward migration to reconcile verified mappings. The reconciliation migration is forward-only because reversing a populated hierarchy or canonical profile references can lose data.
 

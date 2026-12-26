@@ -12,4 +12,4 @@ Every resource requires the canonical website_admin role, an active verified acc
 | platform.audit.view | Read-only trust audit feed |
 | platform.system.view | Read-only system counts |
 
-Listing moderation and renewal and organization applications reuse platform.admin.access and their existing transactional domain actions. The seed provisions permissions for the canonical website_admin role. Website administrator provisioning stays in the existing explicit command. Ordinary account status changes cannot target members of the website_admin role.
+Listing moderation, renewals and organization applications reuse platform.admin.access and their existing transactional domain actions. Platform REST routes also require the Filament session boundary. Dedicated administrator grants and revocations are operator commands. Ordinary account status changes cannot target website administrators. See [Phase 14.5 authorization](phase-14-5-authorization.md).

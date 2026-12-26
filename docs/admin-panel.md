@@ -10,7 +10,7 @@ The panel uses existing domain actions for listing moderation and renewal, organ
 
 Organization activation and suspension have no panel mutation. Properties are inspected read-only. Catalog labels are editable and countries, property types and amenities support creation. Identifier, hierarchy, currency scale, attribute type and type-to-attribute constraints are read-only to protect existing facts and preferences. Physical property type definitions appear within the property type detail. Catalog actions record actor and record key. Account suspension and activation use audited actions and refuse website administrator targets.
 
-Phase 13 can consume the existing REST contracts independently of the web panel. Before production, enable HTTPS and secure cookies, verify correct proxy and session configuration, enroll each administrator in MFA, supervise the schedule and worker, and fulfill the document storage requirements in [Verification](verification.md).
+Administrative REST endpoints require a current Filament session. The marketplace SPA cannot establish that context. Before production, enable HTTPS and secure cookies, verify correct proxy and session configuration, enroll each administrator in MFA, supervise the schedule and worker, and fulfill the document storage requirements in [Verification](verification.md). See [Phase 14.5 authorization](phase-14-5-authorization.md).
 
 [Filament installation](https://filamentphp.com/docs/5.x/introduction/installation) ? [Filament MFA](https://filamentphp.com/docs/5.x/users/multi-factor-authentication)
 

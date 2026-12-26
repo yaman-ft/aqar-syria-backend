@@ -42,6 +42,13 @@ class AuthorizationTest extends TestCase
         });
     }
 
+    public function test_website_administrator_session_cannot_use_marketplace_routes(): void
+    {
+        $admin = User::factory()->create()->assignRole(RoleName::WebsiteAdmin);
+
+        $this->actingAs($admin, 'web')->getJson('/api/v1/me/preferences')->assertForbidden();
+    }
+
     public function test_seeding_twice_reconciles_canonical_permissions_and_preserves_multiple_roles(): void
     {
         $user = User::factory()->create();
@@ -93,17 +100,19 @@ class AuthorizationTest extends TestCase
         $this->artisan($command, ['user' => $user->id, '--confirm-email' => 'wrong@example.test'])->assertFailed();
         $this->artisan($command, ['user' => $user->id])->assertFailed();
 
-        $args = ['user' => $user->id, '--confirm-email' => $user->email];
-        $this->artisan($command, $args)->assertSuccessful();
-        $this->artisan($command, $args)->assertSuccessful();
-        $user->refresh();
-
-        $this->assertTrue($user->hasAllRoles([RoleName::PropertyOwner->value, RoleName::WebsiteAdmin->value], 'web'));
-        $this->assertTrue(Gate::forUser($user)->allows('access-platform-admin'));
+        $this->artisan($command, ['user' => $user->id, '--confirm-email' => $user->email])->assertFailed();
+        $this->assertTrue($user->fresh()->hasRole(RoleName::PropertyOwner));
+        $this->assertFalse($user->fresh()->hasRole(RoleName::WebsiteAdmin));
         $this->assertFalse(Gate::forUser($user)->allows(PermissionName::AccessPlatformAdmin->value));
 
-        $user->forceFill(['status' => 'suspended'])->save();
-        $this->assertFalse(Gate::forUser($user)->allows('access-platform-admin'));
+        $admin = User::factory()->create();
+        $args = ['user' => $admin->id, '--confirm-email' => $admin->email];
+        $this->artisan($command, $args)->assertSuccessful();
+        $this->artisan($command, $args)->assertSuccessful();
+        $this->assertTrue(Gate::forUser($admin->fresh())->allows('access-platform-admin'));
+
+        $admin->forceFill(['status' => 'suspended'])->save();
+        $this->assertFalse(Gate::forUser($admin)->allows('access-platform-admin'));
     }
 
     #[TestWith(['unverified'])]
@@ -130,7 +139,7 @@ class AuthorizationTest extends TestCase
         $path = "/api/test-authorization/organizations/{$organization->id}";
 
         $this->getJson($path)->assertUnauthorized();
-        $user->assignRole(RoleName::CompanyAdmin, RoleName::Developer, RoleName::WebsiteAdmin);
+        $user->assignRole(RoleName::CompanyAdmin, RoleName::Developer);
         $user->givePermissionTo(PermissionName::ViewOrganization);
         $this->actingAs($user, 'web')->getJson($path)->assertNotFound();
 

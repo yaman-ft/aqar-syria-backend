@@ -56,3 +56,5 @@ Phase 10 adds [listing favorites and contact requests](docs/favorites-and-contac
 Phase 11 adds [verification](docs/verification.md), [listing reports](docs/listing-reports.md), [marketplace notifications](docs/notifications.md) and [trust audit history](docs/audit-logging.md). Run AuthorizationSeeder during rollout and start the marketplace database worker after applying migrations.
 
 Phase 12 adds the [platform administration panel](docs/admin-panel.md) for existing moderation and trust workflows.
+
+Phase 14.5 separates marketplace and platform sessions, documents protected route families and limits global administrator provisioning. See [the authorization recovery checkpoint](docs/phase-14-5-authorization.md).

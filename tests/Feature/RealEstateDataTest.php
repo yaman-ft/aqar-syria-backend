@@ -7,10 +7,13 @@ use App\Models\User;
 use Database\Seeders\RealEstateSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\IsolatesLegacyMigrations;
 use Tests\TestCase;
 
 class RealEstateDataTest extends TestCase
 {
+    use IsolatesLegacyMigrations;
+
     public function test_existing_accounts_gain_a_domain_uuid_and_keep_their_session_id(): void
     {
         $this->artisan('migrate', ['--path' => 'database/migrations/0001_01_01_000000_create_users_table.php'])

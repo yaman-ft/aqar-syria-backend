@@ -62,25 +62,17 @@ Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
                 Route::post('me/verifications', 'submit')->middleware('throttle:verifications')->name('verification.submit.user');
                 Route::post('organizations/{organization}/verifications', 'submit')->middleware('throttle:verifications')->name('verification.submit.organization');
                 Route::post('advertiser/properties/{property}/verifications', 'submit')->middleware('throttle:verifications')->name('verification.submit.property');
-                Route::get('admin/verifications', 'index')->name('verification.admin.index');
-                Route::get('admin/verifications/{verification}', 'show')->name('verification.admin.show');
-                Route::post('admin/verifications/{verification}/{decision}', 'review')
-                    ->whereIn('decision', ['approve', 'reject', 'revoke'])->name('verification.review');
             });
             Route::controller(ListingReportController::class)->group(function () {
                 Route::get('me/reports', 'index')->name('report.mine');
                 Route::get('me/reports/{report}', 'show');
                 Route::post('me/reports', 'submit')->middleware('throttle:listing-reports')->name('report.submit');
-                Route::get('admin/reports', 'index')->name('report.admin.index');
-                Route::get('admin/reports/{report}', 'show')->name('report.admin.show');
-                Route::patch('admin/reports/{report}/status', 'review')->name('report.review');
             });
             Route::controller(MarketplaceNotificationController::class)->group(function () {
                 Route::get('me/notifications', 'index');
                 Route::get('me/notifications/unread-count', 'unread');
                 Route::post('me/notifications/read-all', 'readAll');
                 Route::patch('me/notifications/{notification}/read', 'read');
-                Route::get('admin/audit-logs', 'audit');
             });
         });
 
@@ -126,8 +118,6 @@ Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
             Route::post('invitations/accept', [OrganizationInvitationController::class, 'accept'])->middleware('throttle:organization-invite-response');
             Route::post('invitations/reject', [OrganizationInvitationController::class, 'reject'])->middleware('throttle:organization-invite-response');
             Route::get('organization-applications', [OrganizationApplicationController::class, 'index']);
-            Route::get('admin/organization-applications', [OrganizationApplicationController::class, 'reviewQueue']);
-            Route::post('admin/organization-applications/{application}/decision', [OrganizationApplicationController::class, 'review']);
             Route::get('me/organization-context', [OrganizationContextController::class, 'show']);
             Route::delete('me/organization-context', [OrganizationContextController::class, 'destroy']);
             Route::post('organizations/{organization}/switch', [OrganizationContextController::class, 'select']);
@@ -158,7 +148,28 @@ Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
                 Route::get('{listing}/history/{kind?}', 'history')->whereIn('kind', ['status', 'prices', 'reviews', 'renewals', 'assignments']);
                 Route::match(['PUT', 'DELETE'], '{listing}/assignments/{membership}', 'assignment');
             });
-            Route::prefix('admin')->group(function () {
+        });
+
+    Route::prefix('admin')->middleware(['platform.auth', PrivateResponse::class])
+        ->where([
+            'listing' => '[1-9][0-9]{0,17}', 'renewal' => '[1-9][0-9]{0,17}',
+            'verification' => '[1-9][0-9]{0,17}', 'report' => '[1-9][0-9]{0,17}', 'application' => '[1-9][0-9]{0,17}',
+        ])->group(function () {
+            Route::controller(VerificationController::class)->group(function () {
+                Route::get('verifications', 'index')->name('verification.admin.index');
+                Route::get('verifications/{verification}', 'show')->name('verification.admin.show');
+                Route::post('verifications/{verification}/{decision}', 'review')
+                    ->whereIn('decision', ['approve', 'reject', 'revoke'])->name('verification.review');
+            });
+            Route::controller(ListingReportController::class)->group(function () {
+                Route::get('reports', 'index')->name('report.admin.index');
+                Route::get('reports/{report}', 'show')->name('report.admin.show');
+                Route::patch('reports/{report}/status', 'review')->name('report.review');
+            });
+            Route::get('audit-logs', [MarketplaceNotificationController::class, 'audit']);
+            Route::get('organization-applications', [OrganizationApplicationController::class, 'reviewQueue']);
+            Route::post('organization-applications/{application}/decision', [OrganizationApplicationController::class, 'review']);
+            Route::controller(ListingController::class)->group(function () {
                 Route::get('listings/{listing}/media', [PropertyMediaController::class, 'reviewImages'])->name('listings.admin.media');
                 Route::get('listings/{listing}/media/{media}/{variant}', [PropertyMediaController::class, 'reviewFile'])
                     ->whereUuid('media')->whereIn('variant', ['display', 'thumbnail'])->name('listings.admin.media.file');

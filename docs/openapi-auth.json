@@ -945,6 +945,15 @@
               "enum": ["property_seeker", "property_owner", "website_admin"]
             }
           },
+          "marketplace_capabilities": {
+            "description": "Workspace navigation hints from current canonical marketplace permissions. Route policies remain authoritative.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": ["seeker_workspace", "owner_workspace", "organization_workspace", "listing_favorites", "contact_requests"]
+            }
+          },
           "roles": {
             "description": "Compatibility role labels. Property seeker and owner retain the seeker and owner values.",
             "type": "array",

@@ -31,6 +31,35 @@ class ReferenceDataSeeder extends Seeder
 
         $root = $this->location($country, null, LocationType::Country, 'sy', 'سوريا', 'Syria', 10);
         $governorate = $this->location($country, $root, LocationType::Governorate, 'sy-damascus-governorate', 'محافظة دمشق', 'Damascus Governorate', 10);
+        $governorates = [
+            'rif-dimashq' => ['ريف دمشق', 'Rif Dimashq'],
+            'aleppo' => ['حلب', 'Aleppo'],
+            'homs' => ['حمص', 'Homs'],
+            'hama' => ['حماة', 'Hama'],
+            'latakia' => ['اللاذقية', 'Latakia'],
+            'tartus' => ['طرطوس', 'Tartus'],
+            'idlib' => ['إدلب', 'Idlib'],
+            'daraa' => ['درعا', 'Daraa'],
+            'suwayda' => ['السويداء', 'As-Suwayda'],
+            'quneitra' => ['القنيطرة', 'Quneitra'],
+            'raqqa' => ['الرقة', 'Raqqa'],
+            'hasakah' => ['الحسكة', 'Al-Hasakah'],
+            'deir-ez-zor' => ['دير الزور', 'Deir ez-Zor'],
+        ];
+        $order = 20;
+        foreach ($governorates as $slug => [$arabic, $english]) {
+            $matchingGovernorate = Location::where('country_id', $country->id)
+                ->where('location_type', LocationType::Governorate)
+                ->where(fn ($query) => $query
+                    ->whereIn('name_ar', [$arabic, 'محافظة '.$arabic])
+                    ->orWhereIn('name_en', [$english, $english.' Governorate']))
+                ->exists();
+            if (! $matchingGovernorate) {
+                $this->location($country, $root, LocationType::Governorate, 'sy-'.$slug.'-governorate',
+                    $arabic, $english, $order);
+            }
+            $order += 10;
+        }
         $city = $this->location($country, $governorate, LocationType::City, 'sy-damascus-city', 'دمشق', 'Damascus', 10);
         $this->location($country, $city, LocationType::District, 'sy-damascus-mezzeh', 'المزة', 'Mezzeh', 10, [
             'governorate' => 'Damascus',

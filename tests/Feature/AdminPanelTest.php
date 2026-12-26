@@ -43,9 +43,7 @@ class AdminPanelTest extends TestCase
 
     private function panelSession(User $user): void
     {
-        $this->actingAs($user, 'web')->withSession(['admin.panel_user' => $user->id]);
-        $this->withSession(['admin.panel_session' => session()->getId()])
-            ->withCookie(config('session.cookie'), session()->getId());
+        $this->actingAsPanel($user);
     }
 
     public function test_panel_requires_active_verified_admin_and_a_dedicated_login(): void
@@ -74,6 +72,48 @@ class AdminPanelTest extends TestCase
             ->call('authenticate')->assertHasNoErrors();
         $this->assertSame($admin->id, session('admin.panel_user'));
         $this->assertSame(session()->getId(), session('admin.panel_session'));
+    }
+
+    public function test_platform_api_requires_a_current_panel_session_and_rechecks_revocation(): void
+    {
+        $admin = $this->admin();
+        $this->withHeader('Origin', 'http://localhost');
+        $this->actingAs($admin, 'web')->getJson('/api/v1/me')->assertForbidden();
+        $this->getJson('/api/v1/admin/audit-logs')->assertForbidden();
+        $this->panelSession($admin);
+        $this->getJson('/api/v1/admin/audit-logs')->assertOk();
+        $this->getJson('/api/v1/me')->assertForbidden();
+        $admin->removeRole(AuthorizationRole::WebsiteAdmin);
+        $this->getJson('/api/v1/admin/audit-logs')->assertForbidden();
+        $this->getJson('/api/v1/me')->assertForbidden();
+    }
+
+    public function test_admin_commands_preserve_marketplace_roles_and_the_last_administrator(): void
+    {
+        $admin = $this->admin();
+        $owner = User::factory()->create()->assignRole(AuthorizationRole::PropertyOwner);
+        $backup = User::factory()->create();
+
+        $this->artisan('authorization:grant-website-admin', ['user' => $owner->id, '--confirm-email' => $owner->email])
+            ->assertFailed();
+        $this->assertTrue($owner->fresh()->hasRole(AuthorizationRole::PropertyOwner));
+        $this->assertFalse($owner->fresh()->hasRole(AuthorizationRole::WebsiteAdmin));
+        $this->artisan('authorization:revoke-website-admin', ['user' => $admin->id, '--confirm-email' => $admin->email])
+            ->assertFailed();
+        $this->artisan('authorization:grant-website-admin', ['user' => $backup->id, '--confirm-email' => $backup->email])
+            ->assertSuccessful();
+        $this->artisan('authorization:revoke-website-admin', ['user' => $admin->id, '--confirm-email' => $admin->email])
+            ->assertSuccessful();
+        $this->assertFalse($admin->fresh()->hasRole(AuthorizationRole::WebsiteAdmin));
+        $this->assertTrue($backup->fresh()->hasRole(AuthorizationRole::WebsiteAdmin));
+    }
+
+    public function test_platform_api_denies_an_unenrolled_panel_session_when_mfa_is_required(): void
+    {
+        config(['admin.require_mfa' => true]);
+        $this->withHeader('Origin', 'http://localhost');
+        $this->panelSession($this->admin());
+        $this->getJson('/api/v1/admin/audit-logs')->assertForbidden();
     }
 
     public function test_revoked_permission_blocks_direct_panel_and_sensitive_resource_urls(): void

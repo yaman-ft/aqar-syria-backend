@@ -10,10 +10,13 @@ use Database\Seeders\RealEstateSeeder;
 use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\DB;
+use Tests\IsolatesLegacyMigrations;
 use Tests\TestCase;
 
 class ReferenceDataMigrationTest extends TestCase
 {
+    use IsolatesLegacyMigrations;
+
     public function test_upgrade_preserves_existing_property_uuids_and_unmapped_profile_values(): void
     {
         $legacyMigrations = collect(glob(database_path('migrations/*.php')))
@@ -41,7 +44,7 @@ class ReferenceDataMigrationTest extends TestCase
         $this->assertSame($locationId, $property->address->id);
         $this->assertSame('Mezzeh', $property->address->district);
         $this->assertSame('sy-damascus-mezzeh', $property->address->code);
-        $this->assertDatabaseCount('locations', 4);
+        $this->assertDatabaseCount('locations', 17);
         $this->assertDatabaseHas('user_profiles', [
             'id' => $profileId, 'legacy_country_id' => 14, 'legacy_residence_location_id' => 35,
             'legacy_preferred_currency_id' => 1, 'country_id' => null,

@@ -7,10 +7,13 @@ use App\Models\OrganizationMember;
 use App\Models\User;
 use Database\Seeders\AuthorizationSeeder;
 use Illuminate\Support\Facades\DB;
+use Tests\IsolatesLegacyMigrations;
 use Tests\TestCase;
 
 class OrganizationMigrationTest extends TestCase
 {
+    use IsolatesLegacyMigrations;
+
     public function test_hardening_migration_clears_unsupported_badges_and_revokes_unconfirmed_invites(): void
     {
         $migration = 'database/migrations/2026_12_07_000001_harden_organization_verification_and_invitation_delivery.php';

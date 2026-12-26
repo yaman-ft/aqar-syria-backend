@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AuthorizationRole;
 use App\Models\User;
 use App\Models\UserProfile;
+use Database\Seeders\AuthorizationSeeder;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -155,6 +157,20 @@ class AuthApiTest extends TestCase
 
         $this->postJson('/api/v1/login', ['email' => $user->email, 'password' => 'Strong-password-123'])
             ->assertForbidden();
+    }
+
+    public function test_website_administrator_cannot_create_a_marketplace_session(): void
+    {
+        $this->seed(AuthorizationSeeder::class);
+        $admin = User::factory()->create(['password' => 'Strong-password-123'])
+            ->assignRole(AuthorizationRole::WebsiteAdmin);
+
+        $this->postJson('/api/v1/login', [
+            'email' => $admin->email,
+            'password' => 'Strong-password-123',
+        ])->assertForbidden();
+
+        $this->assertGuest('web');
     }
 
     #[TestWith(['suspended', 403])]

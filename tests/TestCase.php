@@ -2,10 +2,22 @@
 
 namespace Tests;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected function actingAsPanel(User $user): static
+    {
+        $this->flushSession();
+        session()->regenerate(true);
+        $this->actingAs($user, 'web')->withSession(['admin.panel_user' => $user->getKey()]);
+
+        return $this->withSession(['admin.panel_session' => session()->getId()])
+            ->withCookie(config('session.cookie'), session()->getId())
+            ->withCredentials();
+    }
+
     public function createApplication()
     {
         $app = parent::createApplication();

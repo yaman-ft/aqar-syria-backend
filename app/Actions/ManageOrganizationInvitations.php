@@ -69,6 +69,7 @@ class ManageOrganizationInvitations
             $account = User::lockForUpdate()->findOrFail($recipient->id);
 
             abort_unless($account->isActive() && $account->hasVerifiedEmail(), 403);
+            abort_if($account->hasRole(AuthorizationRole::WebsiteAdmin), 403);
             $intended = User::findByNormalizedEmail($invitation->email);
             abort_unless($intended?->is($account), 404);
 

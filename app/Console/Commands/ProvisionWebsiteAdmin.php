@@ -2,11 +2,13 @@
 
 namespace App\Console\Commands;
 
+use App\Authorization\PlatformIdentity;
 use App\Enums\AuthorizationPermission;
 use App\Enums\AuthorizationRole;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 
@@ -39,16 +41,27 @@ class ProvisionWebsiteAdmin extends Command
             }
 
             $role = Role::query()->where('name', AuthorizationRole::WebsiteAdmin->value)
-                ->where('guard_name', AuthorizationRole::GUARD)->first();
+                ->where('guard_name', AuthorizationRole::GUARD)->lockForUpdate()->first();
 
-            if (! $role || ! $role->permissions()->where('name', AuthorizationPermission::AccessPlatformAdmin->value)
-                ->where('guard_name', AuthorizationRole::GUARD)->exists()) {
+            if (! $role || $role->permissions()->whereIn('name', [
+                AuthorizationPermission::AccessPlatformAdmin->value, AuthorizationPermission::AccessAdminPanel->value,
+            ])->where('guard_name', AuthorizationRole::GUARD)->count() !== 2) {
                 $this->error('Run AuthorizationSeeder before provisioning an administrator.');
 
                 return self::FAILURE;
             }
 
+            if (PlatformIdentity::marketplaceAffiliation(User::query()->whereKey($id))->exists()) {
+                $this->error('Provision a dedicated account without marketplace roles or organization memberships.');
+
+                return self::FAILURE;
+            }
+            if ($user->hasRole($role)) {
+                return self::SUCCESS;
+            }
             $user->assignRole($role);
+            PlatformIdentity::invalidateSessions($user);
+            DB::afterCommit(fn () => Log::notice('Website admin role granted by console operator.', ['user_id' => $id]));
 
             $this->info("Website admin role granted to user ID {$id}.");
 

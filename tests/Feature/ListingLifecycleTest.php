@@ -50,7 +50,7 @@ class ListingLifecycleTest extends TestCase
         $this->postJson($review.'/approve', [])->assertForbidden();
         $this->postJson('/api/v1/admin/listings/999999/approve', ['reason' => 'Reviewed.'])->assertForbidden();
         $this->postJson('/api/v1/admin/renewals/999999/reject', ['reason' => 'Reviewed.'])->assertForbidden();
-        $this->actingAs($this->reviewer(), 'web')->postJson($review.'/approve', ['reason' => 'Reviewed.'])
+        $this->actingAsPanel($this->reviewer())->postJson($review.'/approve', ['reason' => 'Reviewed.'])
             ->assertOk()->assertJsonPath('data.published_at', '2026-03-07T20:00:00.123456Z')
             ->assertJsonPath('data.expires_at', '2026-03-22T20:00:00.123456Z');
         $this->postJson($review.'/approve', ['reason' => 'Repeat.'])->assertConflict();
@@ -83,7 +83,7 @@ class ListingLifecycleTest extends TestCase
         [$owner, $property, $path, $public] = $this->draft();
         $reviewer = $this->reviewer();
         $this->postJson($path.'/submit')->assertOk();
-        $this->actingAs($reviewer, 'web')->postJson('/api/v1/admin/listings/'.basename($path).'/approve', ['reason' => 'Reviewed.'])->assertOk();
+        $this->actingAsPanel($reviewer)->postJson('/api/v1/admin/listings/'.basename($path).'/approve', ['reason' => 'Reviewed.'])->assertOk();
 
         $this->travel(360)->hours();
         $this->actingAs($owner, 'web');
@@ -96,14 +96,14 @@ class ListingLifecycleTest extends TestCase
             $this->assertContains($exception->errorInfo[0], ['23000', '23505']);
         }
         $this->getJson($public)->assertNotFound();
-        $this->actingAs($reviewer, 'web')->postJson("/api/v1/admin/renewals/{$renewal}/reject", ['reason' => 'Proof outdated.'])
+        $this->actingAsPanel($reviewer)->postJson("/api/v1/admin/renewals/{$renewal}/reject", ['reason' => 'Proof outdated.'])
             ->assertOk()->assertJsonPath('data.status', 'rejected');
         $this->getJson($public)->assertNotFound();
 
         $this->actingAs($owner, 'web');
         $renewal = $this->postJson($path.'/renew')->assertCreated()->json('data.id');
         $property->forceFill(['availability_status' => 'sold'])->save();
-        $this->actingAs($reviewer, 'web')->postJson("/api/v1/admin/renewals/{$renewal}/approve", ['reason' => 'Reviewed.'])->assertConflict();
+        $this->actingAsPanel($reviewer)->postJson("/api/v1/admin/renewals/{$renewal}/approve", ['reason' => 'Reviewed.'])->assertConflict();
         $property->forceFill(['availability_status' => 'available'])->save();
         $this->travel(2)->hours();
         $this->postJson("/api/v1/admin/renewals/{$renewal}/approve", ['reason' => 'Reviewed.'])
@@ -140,7 +140,7 @@ class ListingLifecycleTest extends TestCase
         $this->actingAs($admin, 'web')->putJson($path.'/assignments/'.$member->id)->assertNoContent();
         $this->actingAs($employee, 'web')->postJson($path.'/submit')->assertOk();
         $review = '/api/v1/admin/listings/'.$listing['id'];
-        $this->actingAs($this->reviewer(), 'web')->postJson($review.'/approve', ['reason' => 'Reviewed.'])->assertOk();
+        $this->actingAsPanel($this->reviewer())->postJson($review.'/approve', ['reason' => 'Reviewed.'])->assertOk();
         $this->getJson($public)->assertOk();
         $organization->forceFill(['status' => 'suspended'])->save();
         $this->getJson($public)->assertNotFound();
@@ -155,7 +155,7 @@ class ListingLifecycleTest extends TestCase
         [$owner, $property, $path, $public] = $this->draft();
         $review = '/api/v1/admin/listings/'.basename($path);
         $this->postJson($path.'/submit')->assertOk();
-        $this->actingAs($this->reviewer(), 'web')->postJson($review.'/reject', [])->assertUnprocessable();
+        $this->actingAsPanel($this->reviewer())->postJson($review.'/reject', [])->assertUnprocessable();
         $this->postJson($review.'/reject', ['reason' => 'Verify the advertiser relationship.'])
             ->assertOk()->assertJsonPath('data.publication_status', 'rejected')->assertJsonPath('data.published_at', null);
         $this->getJson($public)->assertNotFound();
@@ -181,7 +181,7 @@ class ListingLifecycleTest extends TestCase
         [, , $path] = $this->draft();
         $this->getJson(self::API.'?page=10001')->assertUnprocessable()->assertJsonValidationErrors('page');
         $this->getJson($path.'/history?page=10001')->assertUnprocessable()->assertJsonValidationErrors('page');
-        $this->actingAs($this->reviewer(), 'web')->getJson('/api/v1/admin/renewals?page=10001')
+        $this->actingAsPanel($this->reviewer())->getJson('/api/v1/admin/renewals?page=10001')
             ->assertUnprocessable()->assertJsonValidationErrors('page');
     }
 
