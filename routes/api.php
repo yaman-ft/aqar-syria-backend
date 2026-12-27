@@ -12,6 +12,7 @@ use App\Http\Controllers\OrganizationContextController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\OrganizationInvitationController;
 use App\Http\Controllers\OrganizationMemberController;
+use App\Http\Controllers\PersonalOwnerController;
 use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\PropertyAssignmentController;
 use App\Http\Controllers\PropertyController;
@@ -75,6 +76,19 @@ Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
                 Route::post('me/notifications/read-all', 'readAll');
                 Route::patch('me/notifications/{notification}/read', 'read');
             });
+        });
+
+    Route::prefix('advertiser/personal')->middleware(['marketplace.auth', PrivateResponse::class])
+        ->controller(PersonalOwnerController::class)->group(function () {
+            Route::get('overview', 'overview');
+            Route::get('listings', 'listingIndex');
+            Route::get('listings/{listing}', 'listingShow')->where('listing', '[1-9][0-9]{0,17}');
+            Route::get('properties', 'propertyIndex');
+            Route::get('properties/{property}', 'propertyShow')->whereUuid('property');
+            Route::get('renewals', 'renewalIndex');
+            Route::get('contact-requests', 'contactIndex');
+            Route::get('contact-requests/{contactRequest}', 'contactShow')->where('contactRequest', '[1-9][0-9]{0,17}');
+            Route::get('properties/{property}/verification', 'propertyVerification')->whereUuid('property');
         });
 
     Route::patch('me', UpdateMeController::class)->middleware(['spa.auth', PrivateResponse::class]);

@@ -2,6 +2,8 @@
 
 AqarSyriaNL is a Syrian real estate marketplace with a responsive Arabic RTL web interface. Delivery is scoped to two months and a $2500 budget for one developer experienced in Angular and basic Laravel CRUD. Prioritize P0 in a conventional Laravel modular monolith. Future features require explicit approval.
 
+The [Phase 16 read contract](docs/personal-owner-workspace.md) documents the personal owner workspace API and its authorization boundaries.
+
 ## Technology and repository baseline
 
 - The existing REST backend uses Laravel 13 and PHP 8.5. The inspected installation has Laravel 13.43.0, PHP 8.5.13, Sanctum 4.5.0, and Spatie Laravel Permission 8.5.1.
