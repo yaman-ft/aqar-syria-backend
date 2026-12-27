@@ -296,7 +296,8 @@ class ListingSearchTest extends TestCase
         $past = now()->subDays(20)->startOfSecond();
         $this->listing(['published_at' => $past, 'expires_at' => $past->copy()->addHours(360)]);
         $this->getJson($url)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $visible->id)
-            ->assertJsonPath('data.0.public_latitude', '33.51')->assertJsonMissingPath('data.0.private_latitude');
+            ->assertJsonPath('data.0.public_latitude', '33.51')->assertJsonPath('data.0.cover_image', null)
+            ->assertJsonMissingPath('data.0.private_latitude');
         $this->listing();
         $this->getJson($url.'&limit=1')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('meta.truncated', true);
         $this->getJson(self::SEARCH.'/map?north=35&south=34&east=37&west=36')->assertOk()->assertJsonCount(0, 'data');

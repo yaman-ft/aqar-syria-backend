@@ -94,6 +94,23 @@ class FavoritesAndContactsTest extends TestCase
         $this->assertDatabaseCount('listing_favorites', 1);
     }
 
+    public function test_favorite_status_uses_current_user_and_accepts_only_bounded_listing_ids(): void
+    {
+        $listing = $this->listing();
+        $path = self::FAVORITES.'/status?listing_ids[]='.$listing->id;
+        $this->getJson($path)->assertUnauthorized();
+        $this->actingAs($this->owner)->getJson($path)->assertForbidden();
+        $this->actingAs($this->seeker)->putJson(self::FAVORITES.'/'.$listing->id)->assertOk();
+        $this->getJson($path)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertExactJson(['data' => ['saved_listing_ids' => [$listing->id]]]);
+        $this->getJson($path.'&user_id='.$this->seeker->id)->assertUnprocessable();
+        $this->getJson($path.'&listing_ids[]='.$listing->id)->assertUnprocessable();
+        $this->getJson(self::FAVORITES.'/status?'.http_build_query(['listing_ids' => range(1, 51)]))->assertUnprocessable();
+        $another = User::factory()->create();
+        $another->assignRole('property_seeker');
+        $this->actingAs($another)->getJson($path)->assertOk()->assertExactJson(['data' => ['saved_listing_ids' => []]]);
+    }
+
     public function test_contact_consent_and_history_survive_expiration_and_closure(): void
     {
         config(['contact_requests.per_minute' => 12]);
@@ -116,8 +133,11 @@ class FavoritesAndContactsTest extends TestCase
         $this->patchJson($path.'/status', ['status' => 'closed'])->assertOk();
         $this->patchJson($path.'/status', ['status' => 'contacted'])->assertConflict();
         $this->actingAs($this->seeker)->postJson(self::SENT, $payload)->assertCreated();
+        $this->getJson(self::SENT.'/'.$id)->assertOk()->assertJsonPath('data.listing.title', $listing->title)
+            ->assertJsonPath('data.status_changes.1.to_status', 'contacted')->assertJsonMissingPath('data.status_changes.1.actor_id');
         $this->travel(16)->days();
-        $this->getJson(self::SENT.'/'.$id)->assertOk()->assertJsonMissingPath('data.notes')->assertJsonMissingPath('data.shared_contact');
+        $this->getJson(self::SENT.'/'.$id)->assertOk()->assertJsonPath('data.listing', null)
+            ->assertJsonMissingPath('data.notes')->assertJsonMissingPath('data.shared_contact');
         $this->postJson(self::SENT, $payload)->assertNotFound();
         $this->actingAs($this->owner)->getJson($path)->assertOk();
     }

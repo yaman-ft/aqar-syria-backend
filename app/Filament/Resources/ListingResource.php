@@ -58,9 +58,9 @@ class ListingResource extends AdminResource
 
     public static function table(Table $table): Table
     {
-        return parent::table($table)->filters([SelectFilter::make('currency_id')->relationship('currency', 'code'),
-            SelectFilter::make('organization_id')->relationship('organization', 'name_ar')->searchable(),
-            Filter::make('property_reference')->schema([
+        return parent::table($table)->filters([SelectFilter::make('currency_id')->label(__('Currency'))->relationship('currency', 'code'),
+            SelectFilter::make('organization_id')->label(__('Organization'))->relationship('organization', app()->isLocale('ar') ? 'name_ar' : 'name_en')->searchable(),
+            Filter::make('property_reference')->label(__('Property reference'))->schema([
                 TextInput::make('type')->label(__('Property type ID'))->integer(),
                 TextInput::make('location')->label(__('Location UUID'))->maxLength(36),
             ])->query(function (Builder $query, array $data) {
@@ -76,8 +76,8 @@ class ListingResource extends AdminResource
                 return $query->when($safe['type'] ?? null, fn ($query, $id) => $query->whereRelation('property', 'property_type_id', $id))
                     ->when($safe['location'] ?? null, fn ($query, $id) => $query->whereRelation('property', 'location_id', $id));
             }),
-            SelectFilter::make('purpose')->options(array_combine(['sale', 'rent'], ['sale', 'rent'])),
-            SelectFilter::make('publication_status')->options(array_combine(['draft', 'pending_review', 'published', 'rejected', 'suspended', 'expired', 'archived', 'closed'], ['draft', 'pending_review', 'published', 'rejected', 'suspended', 'expired', 'archived', 'closed']))]);
+            static::enumFilter('purpose', ['sale', 'rent']),
+            static::enumFilter('publication_status', ['draft', 'pending_review', 'published', 'rejected', 'suspended', 'expired', 'archived', 'closed'])]);
     }
 
     protected static function decisions(): array

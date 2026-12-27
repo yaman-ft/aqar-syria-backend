@@ -20,7 +20,9 @@ class TrustRequest extends FormRequest
                 'documents' => ['required', 'array', 'list', 'max:'.config('trust.document_count')],
                 'documents.*' => ['bail', 'required', 'file', 'max:'.config('trust.document_kib'), 'mimetypes:application/pdf,image/jpeg,image/png'],
             ],
-            $this->routeIs('verification.review') => ['reason' => $this->route('decision') === 'approve' ? ['nullable', ...array_slice($reason, 1)] : $reason],
+            $this->routeIs('verification.review') => [
+                'reason' => $this->route('decision') === 'approve' ? ['nullable', ...array_slice($reason, 1)] : [...$reason, 'min:3'],
+            ],
             $this->routeIs('report.submit') => [
                 'listing_id' => ['required', 'integer', 'between:1,999999999999999999'],
                 'reason' => ['required', Rule::in(ManageListingReport::REASONS)],

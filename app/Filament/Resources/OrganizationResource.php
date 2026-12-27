@@ -6,7 +6,6 @@ use App\Enums\AuthorizationPermission as Permission;
 use App\Filament\Pages\ListOrganization;
 use App\Models\Organization;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
 class OrganizationResource extends AdminResource
@@ -21,7 +20,7 @@ class OrganizationResource extends AdminResource
 
     protected static array $searchable = ['name_ar', 'name_en', 'slug'];
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Marketplace';
+    protected static string|\UnitEnum|null $navigationGroup = 'Organizations';
 
     protected static function relatedDetails(): array
     {
@@ -38,7 +37,7 @@ class OrganizationResource extends AdminResource
 
     public static function table(Table $table): Table
     {
-        return parent::table($table)->filters([SelectFilter::make('status')->options(array_combine(['active', 'pending', 'rejected', 'suspended'], ['active', 'pending', 'rejected', 'suspended'])),
-            SelectFilter::make('organization_type')->options(array_combine(['agency', 'developer'], ['agency', 'developer']))]);
+        return parent::table($table)->filters([static::enumFilter('status', ['active', 'pending', 'rejected', 'suspended']),
+            static::enumFilter('organization_type', ['agency', 'developer'])]);
     }
 }

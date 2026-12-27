@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\ListingSearch;
 use App\Http\Requests\SearchListingsRequest;
+use App\Http\Resources\ListingImageResource;
 use App\Http\Resources\PublicListingResource;
 use App\Http\Resources\PublicPropertyResource;
 use App\Models\Listing;
@@ -31,14 +32,17 @@ class PublicListingController extends Controller
             ->whereBetween('public_center_longitude', [$filters['west'], $filters['east']])
             ->where(fn ($q) => $q->whereNull('p.private_latitude')->orWhereNull('p.private_longitude')
                 ->orWhereColumn('public_center_latitude', '<>', 'p.private_latitude')->orWhereColumn('public_center_longitude', '<>', 'p.private_longitude')))
-            ->with('property.trustedPublicCenter')->limit($limit + 1)->get();
+            ->with(['property.trustedPublicCenter', 'reviewedCoverImages'])->limit($limit + 1)->get();
         $markers = [];
         foreach ($rows->take($limit) as $listing) {
             $coords = $listing->property ? PublicPropertyResource::locationFields($listing->property) : [];
             if ($coords && $coords['public_latitude'] >= $filters['south'] && $coords['public_latitude'] <= $filters['north']
                 && $coords['public_longitude'] >= $filters['west'] && $coords['public_longitude'] <= $filters['east']) {
+                $cover = $listing->reviewedCoverImages->first();
                 $markers[] = [...$listing->only(['id', 'slug', 'price', 'currency_id', 'purpose', 'rental_period']),
-                    'property_type_id' => $listing->property->property_type_id, ...$coords];
+                    'property_type_id' => $listing->property->property_type_id,
+                    'cover_image' => $cover === null ? null : new ListingImageResource($cover, $listing->slug),
+                    ...$coords];
             }
         }
 

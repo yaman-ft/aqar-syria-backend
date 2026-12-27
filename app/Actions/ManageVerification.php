@@ -12,6 +12,7 @@ use App\Policies\TrustPolicy;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -60,6 +61,12 @@ class ManageVerification
     public function review(User $actor, int $id, string $decision, ?string $reason): VerificationRequest
     {
         abort_unless($this->policy->platform($actor, AuthorizationPermission::ReviewVerifications), 403);
+        $reason = $reason === null ? null : trim($reason);
+        Validator::make(['reason' => $reason], [
+            'reason' => $decision === 'approve'
+                ? ['nullable', 'string', 'max:1000', 'not_regex:/\x00/']
+                : ['required', 'string', 'min:3', 'max:1000', 'not_regex:/\x00/'],
+        ])->validate();
 
         return DB::transaction(function () use ($actor, $id, $decision, $reason): VerificationRequest {
             $candidate = VerificationRequest::query()->findOrFail($id);

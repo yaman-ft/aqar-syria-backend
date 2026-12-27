@@ -1,4 +1,4 @@
-﻿# Public listing search
+# Public listing search
 
 GET /api/v1/listings uses ListingSearch and the canonical publiclyVisible scope. SearchListingsRequest validates query parameters before SQL execution. The title keyword is a literal case-insensitive substring on the moderated listing title. Fields from legacy descriptions, addresses and contacts are excluded.
 
@@ -8,7 +8,7 @@ Send attributes as a URL-encoded JSON array (8192 bytes and 12 criteria maximum)
 
 Example: GET /api/v1/listings?purpose=sale&currency_id=1&max_price=100000&sort=price_asc. Use real catalog identifiers. Angular should follow the returned links.next, preserve JSON scalar types and render field errors from 422 responses. Sorting accepts newest, oldest, price_asc, price_desc, area_asc and area_desc. Unknown areas come last. Publication time and listing ID break ties. Page size defaults to 20, maximum 50.
 
-GET /api/v1/listings/map?north=34&south=33&east=37&west=36 accepts the same filters and sort, with limit instead of pagination (100 by default, maximum 200). Bounds are inclusive and must have positive width and height; split antimeridian boxes client-side. Markers contain listing ID, slug, purpose, price, currency, period, type and approximate coordinates. Read meta.truncated before treating markers as complete. Only the trusted reference center can supply coordinates. Private mode, absent centers and a center equal to the exact private point are excluded.
+GET /api/v1/listings/map?north=34&south=33&east=37&west=36 accepts the same filters and sort, with limit instead of pagination (100 by default, maximum 200). Bounds are inclusive and must have positive width and height. Split antimeridian boxes client-side. Markers contain listing ID, slug, purpose, price, currency, period, type, approximate coordinates and a nullable cover_image. The cover uses the reviewed listing snapshot and the same public thumbnail delivery route as listing details. Read meta.truncated before treating markers as complete. Only the trusted reference center can supply coordinates. Private mode, absent centers and a center equal to the exact private point are excluded.
 
 ## PostgreSQL measurement
 

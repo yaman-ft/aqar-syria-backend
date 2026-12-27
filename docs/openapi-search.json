@@ -278,6 +278,21 @@
                               "null"
                             ]
                           },
+                          "cover_image": {
+                            "description": "Approved cover from the listing's reviewed image snapshot, or null.",
+                            "type": ["object", "null"],
+                            "properties": {
+                              "id": { "type": "string", "format": "uuid" },
+                              "alt_text": { "type": ["string", "null"] },
+                              "is_cover": { "type": "boolean", "const": true },
+                              "sort_order": { "type": "integer" },
+                              "width": { "type": ["integer", "null"] },
+                              "height": { "type": ["integer", "null"] },
+                              "url": { "type": "string" },
+                              "thumbnail_url": { "type": "string" }
+                            },
+                            "required": ["id", "alt_text", "is_cover", "sort_order", "width", "height", "url", "thumbnail_url"]
+                          },
                           "public_latitude": {
                             "type": "string"
                           },
@@ -293,6 +308,7 @@
                           "purpose",
                           "rental_period",
                           "property_type_id",
+                          "cover_image",
                           "public_latitude",
                           "public_longitude"
                         ]

@@ -18,6 +18,14 @@ class ListingFavoriteController
         return ListingFavoriteResource::collection($favorites->withQueryString());
     }
 
+    public function status(ContactRequestInput $request): array
+    {
+        $saved = ListingFavorite::query()->where('user_id', $request->user()->id)
+            ->whereIn('listing_id', $request->validated('listing_ids'))->pluck('listing_id');
+
+        return ['data' => ['saved_listing_ids' => $saved]];
+    }
+
     public function store(ContactRequestInput $request, int $listing, SaveListingFavorite $action)
     {
         return (new ListingFavoriteResource($action->execute($request->user(), $listing)))->response()->setStatusCode(200);

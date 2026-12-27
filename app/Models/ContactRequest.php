@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ContactRequestStatus;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ContactRequest extends Model
@@ -17,6 +18,12 @@ class ContactRequest extends Model
             'shared_contact' => 'encrypted',
             'consented_at' => 'immutable_datetime',
         ];
+    }
+
+    public function publicListing(): BelongsTo
+    {
+        return $this->belongsTo(Listing::class, 'listing_id')->publiclyVisible()
+            ->select(['listings.id', 'listings.slug', 'listings.title']);
     }
 
     public function statusChanges(): HasMany

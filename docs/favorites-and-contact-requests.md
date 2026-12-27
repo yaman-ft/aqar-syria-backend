@@ -35,3 +35,9 @@ A partial unique index admits one open request per seeker/listing pair. A duplic
 ManageContactRequest::create and ManageContactRequest::changeStatus are the planned sources for ContactRequestCreated and ContactRequestStatusChanged. A future event or outbox payload should contain the contact request ID and transition metadata. Dispatch after commit and resolve current recipients at delivery time. Keep private message text and email snapshots out of event payloads and logs.
 
 [Favorite API](openapi-favorites.json) · [Contact request API](openapi-contact-requests.json)
+
+## Seeker workspace lookups
+
+GET /api/v1/me/favorites/status accepts 1–50 distinct positive listing identifiers in repeated listing_ids[] parameters. The existing private seeker guard scopes the response to the caller. The data envelope contains saved_listing_ids only, including historical favorites. Fetch public listing information through the existing visibility-controlled endpoints.
+
+Sent requests include a public listing summary that becomes null when its listing loses public eligibility. The detail projection also includes status transitions and timestamps. The sender scope remains enforced for both reads. Actor identities, shared contact values and advertiser notes stay private.

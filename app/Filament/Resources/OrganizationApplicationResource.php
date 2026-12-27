@@ -7,7 +7,6 @@ use App\Enums\AuthorizationPermission as Permission;
 use App\Filament\Pages\ListOrganizationApplication;
 use App\Models\Organization;
 use App\Models\User;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -23,7 +22,7 @@ class OrganizationApplicationResource extends AdminResource
 
     protected static array $searchable = [];
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Moderation';
+    protected static string|\UnitEnum|null $navigationGroup = 'Organizations';
 
     protected static ?string $slug = 'organization-applications';
 
@@ -39,7 +38,7 @@ class OrganizationApplicationResource extends AdminResource
 
     public static function table(Table $table): Table
     {
-        return parent::table($table)->filters([SelectFilter::make('status')->options(array_combine(['pending', 'active', 'rejected'], ['pending', 'active', 'rejected']))]);
+        return parent::table($table)->filters([static::enumFilter('status', ['pending', 'active', 'rejected'])]);
     }
 
     protected static function decisions(): array

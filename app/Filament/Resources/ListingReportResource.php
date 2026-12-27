@@ -10,7 +10,6 @@ use App\Filament\Pages\ListListingReport;
 use App\Models\Listing;
 use App\Models\ListingReport;
 use App\Models\User;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
 class ListingReportResource extends AdminResource
@@ -39,8 +38,8 @@ class ListingReportResource extends AdminResource
 
     public static function table(Table $table): Table
     {
-        return parent::table($table)->filters([SelectFilter::make('status')->options(array_combine(['open', 'under_review', 'resolved', 'dismissed'], ['open', 'under_review', 'resolved', 'dismissed'])),
-            SelectFilter::make('reason')->options(array_combine(['fraud', 'misleading_information', 'duplicate_listing', 'inappropriate_content', 'incorrect_price', 'unavailable_property', 'other'], ['fraud', 'misleading_information', 'duplicate_listing', 'inappropriate_content', 'incorrect_price', 'unavailable_property', 'other']))]);
+        return parent::table($table)->filters([static::enumFilter('status', ['open', 'under_review', 'resolved', 'dismissed']),
+            static::enumFilter('reason', ['fraud', 'misleading_information', 'duplicate_listing', 'inappropriate_content', 'incorrect_price', 'unavailable_property', 'other'])]);
     }
 
     protected static function decisions(): array

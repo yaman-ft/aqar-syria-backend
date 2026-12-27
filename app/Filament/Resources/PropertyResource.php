@@ -6,7 +6,6 @@ use App\Enums\AuthorizationPermission as Permission;
 use App\Filament\Pages\ListProperty;
 use App\Models\Property;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
 class PropertyResource extends AdminResource
@@ -40,6 +39,6 @@ class PropertyResource extends AdminResource
 
     public static function table(Table $table): Table
     {
-        return parent::table($table)->filters([SelectFilter::make('availability_status')->options(array_combine(['available', 'reserved', 'sold', 'rented', 'unavailable'], ['available', 'reserved', 'sold', 'rented', 'unavailable']))]);
+        return parent::table($table)->filters([static::enumFilter('availability_status', ['available', 'reserved', 'sold', 'rented', 'unavailable'])]);
     }
 }

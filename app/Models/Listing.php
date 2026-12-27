@@ -63,6 +63,11 @@ class Listing extends Model
             ->orderByPivot('sort_order')->orderBy('media.id');
     }
 
+    public function reviewedCoverImages(): BelongsToMany
+    {
+        return $this->reviewedImages()->wherePivot('is_cover', true);
+    }
+
     #[Scope]
     protected function eligibleAdvertiser(Builder $query): void
     {

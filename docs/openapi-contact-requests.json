@@ -51,6 +51,58 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "listing": {
+            "description": "Current publicly eligible listing summary. Historical requests return null when the listing is unavailable.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "slug",
+              "title"
+            ],
+            "properties": {
+              "slug": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            }
+          },
+          "status_changes": {
+            "description": "Sender-visible transitions on the detail response.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "from_status",
+                "to_status",
+                "created_at"
+              ],
+              "properties": {
+                "from_status": {
+                  "enum": [
+                    "new",
+                    "contacted",
+                    "closed",
+                    null
+                  ]
+                },
+                "to_status": {
+                  "enum": [
+                    "new",
+                    "contacted",
+                    "closed"
+                  ]
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
           }
         },
         "required": [

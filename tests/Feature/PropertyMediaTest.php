@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\AuthorizationPermission;
 use App\Enums\AuthorizationRole;
 use App\Models\Currency;
+use App\Models\Location;
 use App\Models\Media;
 use App\Models\Organization;
 use App\Models\Property;
@@ -226,6 +227,9 @@ class PropertyMediaTest extends TestCase
     {
         $this->travelTo(Carbon::parse('2026-07-01T10:00:00Z'));
         [$owner, $property, $path] = $this->ownedProperty();
+        $city = Location::where('code', 'sy-damascus-city')->sole();
+        $city->forceFill(['requires_client_confirmation' => false, 'public_center_latitude' => 33.51, 'public_center_longitude' => 36.29])->save();
+        $property->forceFill(['location_id' => $city->id, 'location_visibility' => 'approximate'])->save();
         $this->actingAs($owner, 'web');
         $first = $this->post($path, ['image' => $this->jpeg(), 'alt_text' => 'Reviewed caption'])->assertCreated()->json('data.0.id');
         $draft = $this->postJson('/api/v1/advertiser/listings', [
@@ -255,6 +259,11 @@ class PropertyMediaTest extends TestCase
             ->assertJsonPath('data.media.0.is_cover', true)
             ->assertJsonMissingPath('data.media.0.original_filename');
         $this->getJson('/api/v1/listings')->assertOk()->assertJsonPath('data.0.media.0.thumbnail_url', $file);
+        $this->getJson('/api/v1/listings/map?north=34&south=33&east=37&west=36&location_id='.$city->parent_id)
+            ->assertOk()->assertJsonPath('data.0.cover_image.id', $first)
+            ->assertJsonPath('data.0.cover_image.alt_text', 'Reviewed caption')
+            ->assertJsonPath('data.0.cover_image.thumbnail_url', $file)
+            ->assertJsonMissingPath('data.0.cover_image.storage_path');
         $this->get($file)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $this->get($public.'/media/'.$second.'/display')->assertNotFound();
 

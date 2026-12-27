@@ -7,7 +7,6 @@ use App\Enums\AuthorizationPermission as Permission;
 use App\Filament\Pages\ListListingRenewal;
 use App\Models\ListingRenewal;
 use App\Models\User;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
 class ListingRenewalResource extends AdminResource
@@ -31,7 +30,7 @@ class ListingRenewalResource extends AdminResource
 
     public static function table(Table $table): Table
     {
-        return parent::table($table)->filters([SelectFilter::make('status')->options(array_combine(['pending', 'approved', 'rejected', 'cancelled'], ['pending', 'approved', 'rejected', 'cancelled']))]);
+        return parent::table($table)->filters([static::enumFilter('status', ['pending', 'approved', 'rejected', 'cancelled'])]);
     }
 
     protected static function decisions(): array

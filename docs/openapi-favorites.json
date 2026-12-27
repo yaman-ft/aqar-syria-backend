@@ -226,6 +226,70 @@
           }
         }
       }
+    },
+    "/api/v1/me/favorites/status": {
+      "get": {
+        "summary": "Read saved status for up to 50 listings for the authenticated seeker.",
+        "parameters": [
+          {
+            "name": "listing_ids[]",
+            "in": "query",
+            "required": true,
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Saved listing identifiers belonging to the caller. No listing content is returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "saved_listing_ids"
+                      ],
+                      "properties": {
+                        "saved_listing_ids": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Insufficient permission"
+          },
+          "422": {
+            "description": "Invalid lookup parameters"
+          }
+        }
+      }
     }
   }
 }

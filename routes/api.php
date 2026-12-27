@@ -33,6 +33,7 @@ Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
         ->group(function () {
             Route::prefix('me/favorites')->middleware('can:manage,'.ListingFavorite::class)->controller(ListingFavoriteController::class)->group(function () {
                 Route::get('/', 'index')->name('favorites.index');
+                Route::get('status', 'status')->name('favorites.status');
                 Route::put('{listing}', 'store');
                 Route::delete('{listing}', 'destroy');
             });

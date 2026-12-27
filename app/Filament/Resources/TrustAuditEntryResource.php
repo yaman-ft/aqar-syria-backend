@@ -8,7 +8,6 @@ use App\Models\TrustAuditEntry;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\TextInput;
 use Filament\Tables\Filters\Filter;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Validator;
@@ -31,14 +30,11 @@ class TrustAuditEntryResource extends AdminResource
     public static function table(Table $table): Table
     {
         return parent::table($table)->filters([
-            SelectFilter::make('subject_type')->options(['verification' => 'Verification', 'report' => 'Report']),
-            SelectFilter::make('to_status')->options(array_combine(
-                ['verified', 'rejected', 'revoked', 'under_review', 'resolved', 'dismissed'],
-                ['Verified', 'Rejected', 'Revoked', 'Under review', 'Resolved', 'Dismissed'],
-            )),
-            Filter::make('scope')->schema([
-                TextInput::make('actor')->integer()->minValue(1),
-                DatePicker::make('from'), DatePicker::make('through'),
+            static::enumFilter('subject_type', ['verification', 'report']),
+            static::enumFilter('to_status', ['verified', 'rejected', 'revoked', 'under_review', 'resolved', 'dismissed']),
+            Filter::make('scope')->label(__('Audit filters'))->schema([
+                TextInput::make('actor')->label(__('Actor Id'))->integer()->minValue(1),
+                DatePicker::make('from')->label(__('From')), DatePicker::make('through')->label(__('Until')),
             ])->query(function (Builder $query, array $data): Builder {
                 $validator = Validator::make($data, [
                     'actor' => ['nullable', 'integer', 'between:1,999999999999999999'],

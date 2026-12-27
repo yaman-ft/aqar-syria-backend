@@ -13,6 +13,21 @@ class SystemHealth extends Page
 
     protected static string|\UnitEnum|null $navigationGroup = 'System';
 
+    public static function getNavigationGroup(): ?string
+    {
+        return __('System');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('System health');
+    }
+
+    public function getTitle(): string
+    {
+        return __('System health');
+    }
+
     public static function canAccess(): bool
     {
         $user = auth('web')->user()?->fresh();

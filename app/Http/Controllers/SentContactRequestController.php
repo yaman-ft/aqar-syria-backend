@@ -11,7 +11,7 @@ class SentContactRequestController
 {
     public function index(ContactRequestInput $request)
     {
-        $contacts = ContactRequest::query()->where('seeker_id', $request->user()->id)->latest('id')
+        $contacts = ContactRequest::query()->where('seeker_id', $request->user()->id)->with('publicListing')->latest('id')
             ->simplePaginate((int) $request->validated('per_page', 20), page: (int) $request->validated('page', 1));
 
         return SentContactRequestResource::collection($contacts->withQueryString());
@@ -19,7 +19,8 @@ class SentContactRequestController
 
     public function show(ContactRequestInput $request, int $contactRequest): SentContactRequestResource
     {
-        return new SentContactRequestResource(ContactRequest::query()->where('seeker_id', $request->user()->id)->findOrFail($contactRequest));
+        return new SentContactRequestResource(ContactRequest::query()->where('seeker_id', $request->user()->id)
+            ->with(['publicListing', 'statusChanges' => fn ($query) => $query->orderBy('id')])->findOrFail($contactRequest));
     }
 
     public function store(ContactRequestInput $request, ManageContactRequest $action)

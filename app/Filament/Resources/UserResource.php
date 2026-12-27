@@ -8,7 +8,6 @@ use App\Enums\AuthorizationRole;
 use App\Filament\Pages\ListUser;
 use App\Models\User;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -44,9 +43,9 @@ class UserResource extends AdminResource
 
     public static function table(Table $table): Table
     {
-        return parent::table($table)->filters([SelectFilter::make('status')->options(['active' => 'Active', 'suspended' => 'Suspended']),
+        return parent::table($table)->filters([static::enumFilter('status', ['active', 'suspended']),
             TernaryFilter::make('email_verified_at')->nullable()->label(__('Email verified')),
-            SelectFilter::make('role')->options(array_column(AuthorizationRole::userRoles(), 'value', 'value'))
+            static::enumFilter('role', array_column(AuthorizationRole::userRoles(), 'value'))
                 ->query(fn (Builder $query, array $data) => $query->when($data['value'] ?? null, fn ($query, $role) => $query->whereHas('roles', fn ($roles) => $roles->where('name', $role)->where('guard_name', 'web'))))]);
     }
 

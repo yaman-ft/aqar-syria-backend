@@ -26,6 +26,10 @@ class ContactRequestInput extends FormRequest
                 'status' => [Rule::enum(ContactRequestStatus::class)], 'listing_id' => $id, 'organization_id' => $id,
                 'page' => ['integer', 'between:1,10000'], 'per_page' => ['integer', 'between:1,50'],
             ],
+            'favorites.status' => [
+                'listing_ids' => ['required', 'array', 'list', 'min:1', 'max:50'],
+                'listing_ids.*' => ['required', ...$id, 'distinct'],
+            ],
             'contacts.sent', 'favorites.index' => [
                 'page' => ['integer', 'between:1,10000'], 'per_page' => ['integer', 'between:1,50'],
             ],

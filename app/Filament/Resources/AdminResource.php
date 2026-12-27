@@ -13,6 +13,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -69,6 +70,24 @@ abstract class AdminResource extends Resource
 
     protected static bool $isGloballySearchable = false;
 
+    public static function getNavigationGroup(): string|\UnitEnum|null
+    {
+        $group = parent::getNavigationGroup();
+
+        return is_string($group) ? __($group === 'Moderation' ? 'Marketplace' : $group) : $group;
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        if (app()->isLocale('ar')) {
+            $label = str(class_basename(static::class))->beforeLast('Resource')->headline()->plural()->toString();
+
+            return __($label);
+        }
+
+        return parent::getPluralModelLabel();
+    }
+
     public static function getEloquentQuery(): Builder
     {
         abort_unless(static::permitted(), 403);
@@ -80,8 +99,9 @@ abstract class AdminResource extends Resource
     {
         return $table->columns(array_map(
             fn (string $field) => TextColumn::make($field)
+                ->label(__(str($field)->headline()->toString()))
                 ->searchable(in_array($field, static::$searchable, true))
-                ->formatStateUsing(fn (mixed $state) => $state instanceof \BackedEnum ? $state->value : $state)
+                ->formatStateUsing(fn (mixed $state) => static::displayState($field, $state))
                 ->limit(80),
             static::$columns,
         ))->defaultSort('id', 'desc')->paginated([15, 30, 50])
@@ -92,10 +112,26 @@ abstract class AdminResource extends Resource
     {
         return $schema->components([
             ...array_map(fn (string $field) => TextEntry::make($field)
-                ->formatStateUsing(fn (mixed $state) => $state instanceof \BackedEnum ? $state->value : $state),
+                ->label(__(str($field)->headline()->toString()))
+                ->formatStateUsing(fn (mixed $state) => static::displayState($field, $state)),
                 array_unique([...static::$columns, ...static::$details])),
             ...static::relatedDetails(),
         ]);
+    }
+
+    private static function displayState(string $field, mixed $state): mixed
+    {
+        $state = $state instanceof \BackedEnum ? $state->value : $state;
+
+        return is_string($state) && (str_ends_with($field, 'status') || $field === 'purpose')
+            ? __(str($state)->headline()->toString())
+            : $state;
+    }
+
+    protected static function enumFilter(string $field, array $values): SelectFilter
+    {
+        return SelectFilter::make($field)->label(__(str($field)->headline()->toString()))
+            ->options(array_combine($values, array_map(fn (string $value) => __(str($value)->headline()->toString()), $values)));
     }
 
     protected static function relatedDetails(): array
@@ -105,7 +141,7 @@ abstract class AdminResource extends Resource
 
     protected static function trustHistory(string $subject): TextEntry
     {
-        return TextEntry::make('status_history')->state(fn (Model $record) => DB::table('trust_audit_entries')->where('subject_type', $subject)
+        return TextEntry::make('status_history')->label(__('Status history'))->state(fn (Model $record) => DB::table('trust_audit_entries')->where('subject_type', $subject)
             ->where('subject_id', $record->getKey())->latest('id')->limit(20)->get()
             ->map(fn ($row) => "$row->created_at ? $row->from_status ? $row->to_status ? #$row->actor_id")->all()
         )->listWithLineBreaks();
@@ -121,7 +157,7 @@ abstract class AdminResource extends Resource
         return Action::make($name)->label(__(str($name)->headline()->toString()))
             ->visible($available)->authorize(fn (Model $record) => static::canView($record))
             ->requiresConfirmation()
-            ->schema($reason ? [Textarea::make('reason')->required()->maxLength($max)->rules(['not_regex:/\x00/'])] : [])
+            ->schema($reason ? [Textarea::make('reason')->label(__('Reason'))->required()->maxLength($max)->rules(['not_regex:/\x00/'])] : [])
             ->action(function (Model $record, array $data) use ($perform, $available): void {
                 abort_unless(static::permitted(), 403);
                 $fresh = static::getEloquentQuery()->findOrFail($record->getKey());
@@ -140,6 +176,7 @@ abstract class AdminResource extends Resource
 
                     return;
                 }
+                $record->refresh();
                 Notification::make()->title(__('Decision recorded'))->success()->send();
             });
     }

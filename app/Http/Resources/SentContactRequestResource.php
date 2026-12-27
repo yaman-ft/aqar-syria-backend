@@ -9,6 +9,11 @@ class SentContactRequestResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        return $this->resource->only(['id', 'listing_id', 'status', 'message', 'contact_method', 'consented_at', 'created_at', 'updated_at']);
+        return [
+            ...$this->resource->only(['id', 'listing_id', 'status', 'message', 'contact_method', 'consented_at', 'created_at', 'updated_at']),
+            'listing' => $this->whenLoaded('publicListing', fn () => $this->publicListing?->only(['slug', 'title'])),
+            'status_changes' => $this->whenLoaded('statusChanges', fn () => $this->statusChanges
+                ->map(fn ($change) => $change->only(['from_status', 'to_status', 'created_at']))),
+        ];
     }
 }

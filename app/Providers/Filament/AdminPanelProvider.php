@@ -5,7 +5,9 @@ namespace App\Providers\Filament;
 use App\Filament\Pages\AdminDashboard;
 use App\Filament\Pages\AdminLogin;
 use App\Filament\Pages\SystemHealth;
+use App\Filament\Widgets\MarketplaceChart;
 use App\Filament\Widgets\MarketplaceStats;
+use App\Filament\Widgets\PendingVerifications;
 use App\Http\Middleware\PrivateResponse;
 use App\Http\Middleware\RequirePanelSession;
 use App\Http\Middleware\SetAdminLocale;
@@ -14,6 +16,7 @@ use Filament\Auth\MultiFactor\Http\Middleware\EnsureMultiFactorAuthenticationIsE
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -37,22 +40,22 @@ class AdminPanelProvider extends PanelProvider
     {
         return $panel
             ->default()
-             ->spa()
-        ->spaUrlExceptions(fn (): array => [
-            url('/admin'),
-            url('/admin/posts'),
-        ])
+            ->spa()
+            ->spaUrlExceptions(fn (): array => [
+                url('/admin'),
+                url('/admin/posts'),
+            ])
             ->id('admin')
             ->path('admin')
-                ->colors([
-            'danger' => Color::Rose,
-            'gray' => Color::Gray,
-            'info' => Color::Blue,
-            'primary' => Color::Emerald,
-            'success' => Color::Emerald,
-            'warning' => Color::Orange,
-        ])
-        ->font('Cairo')
+            ->colors([
+                'danger' => Color::Rose,
+                'gray' => Color::Gray,
+                'info' => Color::Blue,
+                'primary' => Color::hex('#0F766E'),
+                'success' => Color::Emerald,
+                'warning' => Color::Orange,
+            ])
+            ->font(fn () => app()->isLocale('ar') ? 'Cairo' : 'Inter')
             ->brandName('AqarSyriaNL')
             ->authGuard('web')
             ->login(AdminLogin::class)
@@ -61,8 +64,11 @@ class AdminPanelProvider extends PanelProvider
             ->globalSearch(false)
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->pages([AdminDashboard::class, SystemHealth::class])
-            ->widgets([MarketplaceStats::class])
-            ->navigationGroups(['Accounts', 'Marketplace', 'Moderation', 'Reference Data', 'System'])
+            ->widgets([MarketplaceStats::class, PendingVerifications::class, MarketplaceChart::class])
+            ->navigationGroups(array_map(
+                fn (string $group) => NavigationGroup::make()->label(fn () => __($group)),
+                ['Overview', 'Accounts', 'Marketplace', 'Organizations', 'System', 'Reference Data'],
+            ))
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
