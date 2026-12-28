@@ -6,6 +6,8 @@ The [Phase 16 read contract](docs/personal-owner-workspace.md) documents the per
 
 Phase 16.2 extends the existing Filament administration panel with [record details and dashboard workflows](docs/admin-panel-architecture.md) and [dedicated session timeouts](docs/admin-session-security.md). The [phase report](docs/phase-16-2-filament.md) tracks acceptance evidence.
 
+The [Phase 17 checkpoint](docs/phase-17-backend.md) covers the [public location contract](docs/public-location-contract.md) and tracks the remaining consent and organization work.
+
 ## Technology and repository baseline
 
 - The existing REST backend uses Laravel 13 and PHP 8.5. The inspected installation has Laravel 13.43.0, PHP 8.5.13, Sanctum 4.5.0, and Spatie Laravel Permission 8.5.1.

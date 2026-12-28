@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Fillable(['title', 'description', 'price', 'area', 'rooms', 'age', 'type', 'location'])]
 class Property extends Model
 {
+    public const PUBLIC_CENTER_RELATIONS = ['trustedPublicCenter', 'publicCenterDistrict.trustedCityCenter'];
+
     /** @use HasFactory<PropertyFactory> */
     use HasFactory, HasUuids, SoftDeletes;
 
@@ -104,11 +106,15 @@ class Property extends Model
 
     public function trustedPublicCenter(): BelongsTo
     {
+        return $this->belongsTo(Location::class, 'location_id')->trustedCenter()
+            ->whereIn('location_type', [LocationType::District->value, LocationType::City->value]);
+    }
+
+    public function publicCenterDistrict(): BelongsTo
+    {
         return $this->belongsTo(Location::class, 'location_id')->publicReference()
-            ->whereIn('location_type', [LocationType::District->value, LocationType::City->value])
-            ->where('requires_client_confirmation', false)
-            ->whereBetween('public_center_latitude', [-90, 90])
-            ->whereBetween('public_center_longitude', [-180, 180]);
+            ->where('location_type', LocationType::District->value)
+            ->where('requires_client_confirmation', false);
     }
 
     public function listings(): HasMany

@@ -54,6 +54,19 @@ class Location extends ReferenceEntry
         return $this->belongsTo(self::class, 'parent_id');
     }
 
+    public function trustedCityCenter(): BelongsTo
+    {
+        return $this->parent()->trustedCenter()->where('location_type', LocationType::City->value);
+    }
+
+    #[Scope]
+    protected function trustedCenter(Builder $query): void
+    {
+        $query->publicReference()->where('requires_client_confirmation', false)
+            ->whereBetween('public_center_latitude', [-90, 90])
+            ->whereBetween('public_center_longitude', [-180, 180]);
+    }
+
     public function properties(): HasMany
     {
         return $this->hasMany(Property::class);

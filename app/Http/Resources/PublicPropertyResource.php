@@ -33,7 +33,9 @@ class PublicPropertyResource extends JsonResource
 
     public static function locationFields(Property $property): array
     {
-        $center = $property->location_visibility === PropertyLocationVisibility::Approximate ? $property->trustedPublicCenter : null;
+        $center = $property->location_visibility === PropertyLocationVisibility::Approximate
+            ? $property->trustedPublicCenter ?? $property->publicCenterDistrict?->trustedCityCenter
+            : null;
         if ($center === null || ($property->private_latitude !== null
             && $center->public_center_latitude == $property->private_latitude
             && $center->public_center_longitude == $property->private_longitude)) {

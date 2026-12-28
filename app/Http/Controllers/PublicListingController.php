@@ -16,7 +16,7 @@ class PublicListingController extends Controller
     {
         $filters = $request->validated();
         $query = $search->order($search->query($filters), $filters['sort'] ?? 'newest');
-        $page = $query->with(['property.trustedPublicCenter', 'reviewedImages'])->simplePaginate((int) ($filters['per_page'] ?? 20), page: (int) ($filters['page'] ?? 1))->withQueryString();
+        $page = $query->with(['property.trustedPublicCenter', 'property.publicCenterDistrict.trustedCityCenter', 'reviewedImages'])->simplePaginate((int) ($filters['per_page'] ?? 20), page: (int) ($filters['page'] ?? 1))->withQueryString();
         $page->setCollection($page->getCollection()->filter(fn ($listing) => $listing->property !== null)->values());
 
         return PublicListingResource::collection($page)->response()->header('Cache-Control', 'no-store');
@@ -27,12 +27,16 @@ class PublicListingController extends Controller
         $filters = $request->validated();
         $limit = $filters['limit'] ?? 100;
         $query = $search->order($search->query($filters), $filters['sort'] ?? 'newest');
-        $rows = $query->where('p.location_visibility', 'approximate')->whereHas('property.trustedPublicCenter', fn ($center) => $center
+        $inBounds = fn ($center) => $center
             ->whereBetween('public_center_latitude', [$filters['south'], $filters['north']])
             ->whereBetween('public_center_longitude', [$filters['west'], $filters['east']])
             ->where(fn ($q) => $q->whereNull('p.private_latitude')->orWhereNull('p.private_longitude')
-                ->orWhereColumn('public_center_latitude', '<>', 'p.private_latitude')->orWhereColumn('public_center_longitude', '<>', 'p.private_longitude')))
-            ->with(['property.trustedPublicCenter', 'reviewedCoverImages'])->limit($limit + 1)->get();
+                ->orWhereColumn('public_center_latitude', '<>', 'p.private_latitude')->orWhereColumn('public_center_longitude', '<>', 'p.private_longitude'));
+        $rows = $query->where('p.location_visibility', 'approximate')
+            ->where(fn ($query) => $query->whereHas('property.trustedPublicCenter', $inBounds)
+                ->orWhere(fn ($fallback) => $fallback->whereDoesntHave('property.trustedPublicCenter')
+                    ->whereHas('property.publicCenterDistrict.trustedCityCenter', $inBounds)))
+            ->with(['property.trustedPublicCenter', 'property.publicCenterDistrict.trustedCityCenter', 'reviewedCoverImages'])->limit($limit + 1)->get();
         $markers = [];
         foreach ($rows->take($limit) as $listing) {
             $coords = $listing->property ? PublicPropertyResource::locationFields($listing->property) : [];
@@ -51,7 +55,7 @@ class PublicListingController extends Controller
 
     public function show(string $slug): JsonResponse
     {
-        $listing = Listing::query()->publiclyVisible()->with(['property.trustedPublicCenter', 'reviewedImages'])->where('slug', $slug)->firstOrFail();
+        $listing = Listing::query()->publiclyVisible()->with(['property.trustedPublicCenter', 'property.publicCenterDistrict.trustedCityCenter', 'reviewedImages'])->where('slug', $slug)->firstOrFail();
         abort_if($listing->property === null, 404);
 
         return PublicListingResource::make($listing)->response()->header('Cache-Control', 'no-store');

@@ -2079,9 +2079,11 @@
             "pattern": "^[0-9]+\\.[0-9]{2}$"
           },
           "public_latitude": {
+            "description": "Approximate latitude from the approved location center or confirmed parent city. Omitted together with longitude when no safe public point is available.",
             "type": "string"
           },
           "public_longitude": {
+            "description": "Longitude from the same public center as public_latitude.",
             "type": "string"
           },
           "media": {

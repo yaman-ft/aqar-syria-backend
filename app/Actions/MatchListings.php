@@ -77,7 +77,7 @@ class MatchListings
         $ranked = Listing::query()->fromSub($query, 'listings')->select('listings.*')
             ->selectRaw(($terms ? implode(' + ', $terms) : '0').' AS matched_weight')
             ->orderByDesc('matched_weight')->orderByDesc('published_at')->orderByDesc('id')
-            ->with(['property.trustedPublicCenter', 'reviewedImages']);
+            ->with(['property.trustedPublicCenter', 'property.publicCenterDistrict.trustedCityCenter', 'reviewedImages']);
 
         return [$ranked->simplePaginate((int) ($params['per_page'] ?? 20), page: (int) ($params['page'] ?? 1))->withQueryString(), $labels, $denominator];
     }

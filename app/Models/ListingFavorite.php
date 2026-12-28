@@ -14,6 +14,6 @@ class ListingFavorite extends Model
     public function publicListing(): BelongsTo
     {
         return $this->belongsTo(Listing::class, 'listing_id')->publiclyVisible()
-            ->with(['property.trustedPublicCenter', 'reviewedImages']);
+            ->with(['property.trustedPublicCenter', 'property.publicCenterDistrict.trustedCityCenter', 'reviewedImages']);
     }
 }

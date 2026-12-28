@@ -62,7 +62,7 @@ class PropertyController extends Controller
         };
 
         return Property::query()->whereHas('listings', $visible)->with([
-            'trustedPublicCenter',
+            ...Property::PUBLIC_CENTER_RELATIONS,
             'listings' => function ($listings) use ($visible): void {
                 $visible($listings);
                 $listings->latest('published_at')->latest('id')->limit(1);

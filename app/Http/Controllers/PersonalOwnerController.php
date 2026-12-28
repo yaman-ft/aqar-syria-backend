@@ -112,7 +112,7 @@ class PersonalOwnerController
     public function propertyShow(Request $request, string $property)
     {
         $record = app(PropertyPolicy::class)->visibleProperties($request->user(), null)
-            ->with([...SaveProperty::RELATIONS, 'address.parent.parent.parent', 'trustedPublicCenter'])
+            ->with([...SaveProperty::RELATIONS, 'address.parent.parent.parent', ...Property::PUBLIC_CENTER_RELATIONS])
             ->findOrFail($property);
         $trail = [];
         for ($location = $record->address; $location && count($trail) < 4; $location = $location->parent) {

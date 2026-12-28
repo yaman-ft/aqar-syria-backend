@@ -293,6 +293,7 @@ class ListingSearchTest extends TestCase
         $this->listing([], ['location_visibility' => 'private']);
         $this->listing([], ['private_latitude' => 33.51, 'private_longitude' => 36.29]);
         $this->listing(['publication_status' => 'draft']);
+        $this->listing(['publication_status' => 'suspended']);
         $past = now()->subDays(20)->startOfSecond();
         $this->listing(['published_at' => $past, 'expires_at' => $past->copy()->addHours(360)]);
         $this->getJson($url)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $visible->id)
@@ -303,5 +304,30 @@ class ListingSearchTest extends TestCase
         $this->getJson(self::SEARCH.'/map?north=35&south=34&east=37&west=36')->assertOk()->assertJsonCount(0, 'data');
         $this->getJson(self::SEARCH.'/map')->assertUnprocessable();
         $this->getJson($url.'&north=32')->assertUnprocessable();
+    }
+
+    public function test_a_confirmed_district_without_a_center_uses_its_confirmed_city_center(): void
+    {
+        $district = Location::where('code', 'sy-damascus-mezzeh')->sole();
+        $listing = $this->listing([], ['location_id' => $district->id,
+            'private_latitude' => 33.512345, 'private_longitude' => 36.292345]);
+        $map = self::SEARCH.'/map?north=34&south=33&east=37&west=36&location_id='.$this->city->parent_id;
+        $detail = self::SEARCH.'/'.$listing->slug;
+
+        $this->getJson($map)->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $listing->id)->assertJsonPath('data.0.public_latitude', '33.51')
+            ->assertJsonPath('data.0.public_longitude', '36.29');
+        $this->getJson($detail)->assertOk()->assertJsonPath('data.id', $listing->id)
+            ->assertJsonPath('data.public_latitude', '33.51')->assertJsonPath('data.public_longitude', '36.29')
+            ->assertJsonMissingPath('data.private_latitude');
+
+        $district->forceFill(['public_center_latitude' => 33.52, 'public_center_longitude' => 36.30])->save();
+        $this->getJson($detail)->assertOk()->assertJsonPath('data.public_latitude', '33.52');
+        $this->getJson(self::SEARCH.'/map?north=33.515&south=33.505&east=36.295&west=36.285')
+            ->assertOk()->assertJsonCount(0, 'data');
+
+        $district->forceFill(['requires_client_confirmation' => true])->save();
+        $this->getJson($detail)->assertOk()->assertJsonMissingPath('data.public_latitude');
+        $this->getJson($map)->assertOk()->assertJsonCount(0, 'data');
     }
 }
