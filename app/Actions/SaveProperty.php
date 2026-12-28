@@ -53,7 +53,7 @@ class SaveProperty
                 throw ValidationException::withMessages(['attributes' => 'Supply replacement attributes when changing the property type.']);
             }
 
-            $this->validateFields($property);
+            $this->validateFields($property, $user);
             $attributes = $data['attributes'] ?? $property->attributeValues()->with('selectedOptions')->get()
                 ->map(fn ($value) => ['attribute_id' => $value->attribute_id, 'value' => $value->value()])->all();
             $values = $this->validateAttributes($property, $attributes);
@@ -85,7 +85,7 @@ class SaveProperty
         }, attempts: 3);
     }
 
-    private function validateFields(Property $property): void
+    private function validateFields(Property $property, User $user): void
     {
         $errors = [];
         if (! $property->property_type_id || ! PropertyType::query()->active()->whereKey($property->property_type_id)->exists()) {
@@ -106,6 +106,16 @@ class SaveProperty
 
         if (($property->private_latitude === null) !== ($property->private_longitude === null)) {
             $errors['private_latitude'] = 'Supply both coordinates or clear both.';
+        }
+
+        if ($errors === [] && $property->private_latitude !== null
+            && (! $property->exists || $property->isDirty(['location_id', 'private_latitude', 'private_longitude']))) {
+            $location = Location::query()->find($property->location_id);
+            if ($location && app(ValidatePropertyBoundary::class)->contains(
+                $location, (float) $property->private_longitude, (float) $property->private_latitude
+            ) === false) {
+                $errors['private_latitude'] = __('The selected coordinates are outside the selected governorate.', locale: $user->profile?->preferred_language);
+            }
         }
 
         if ($errors !== []) {

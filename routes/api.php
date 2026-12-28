@@ -85,6 +85,7 @@ Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
             Route::get('listings/{listing}', 'listingShow')->where('listing', '[1-9][0-9]{0,17}');
             Route::get('properties', 'propertyIndex');
             Route::get('properties/{property}', 'propertyShow')->whereUuid('property');
+            Route::get('locations/{location}/boundary', 'boundary')->whereUuid('location');
             Route::get('renewals', 'renewalIndex');
             Route::get('contact-requests', 'contactIndex');
             Route::get('contact-requests/{contactRequest}', 'contactShow')->where('contactRequest', '[1-9][0-9]{0,17}');

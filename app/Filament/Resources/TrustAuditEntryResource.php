@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Enums\AuthorizationPermission as Permission;
 use App\Filament\Pages\ListTrustAuditEntry;
+use App\Filament\Pages\ViewTrustAuditEntry;
 use App\Models\TrustAuditEntry;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\TextInput;
@@ -24,7 +25,7 @@ class TrustAuditEntryResource extends AdminResource
 
     public static function getPages(): array
     {
-        return ['index' => ListTrustAuditEntry::route('/')];
+        return ['index' => ListTrustAuditEntry::route('/'), 'view' => ViewTrustAuditEntry::route('/{record}')];
     }
 
     public static function table(Table $table): Table

@@ -11,18 +11,23 @@ use App\Filament\Pages\ListListing;
 use App\Filament\Pages\ListOrganizationApplication;
 use App\Filament\Pages\ListPropertyAttribute;
 use App\Filament\Pages\ListVerificationRequest;
+use App\Filament\Pages\ViewUser;
 use App\Filament\Resources\ListingResource;
 use App\Filament\Resources\PropertyAttributeResource;
+use App\Filament\Resources\PropertyResource;
+use App\Filament\Resources\UserResource;
 use App\Models\Currency;
 use App\Models\Listing;
 use App\Models\Property;
 use App\Models\PropertyAttribute;
+use App\Models\PropertyType;
 use App\Models\User;
 use App\Models\VerificationRequest;
 use Database\Seeders\AuthorizationSeeder;
 use Database\Seeders\ReferenceDataSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -68,10 +73,117 @@ class AdminPanelTest extends TestCase
         $admin = $this->admin();
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         Livewire::test(AdminLogin::class)
-            ->set('data.email', $admin->email)->set('data.password', 'password')
+            ->assertDontSee('wire:model="data.remember"', escape: false)
+            ->set('data.email', $admin->email)->set('data.password', 'password')->set('data.remember', true)
             ->call('authenticate')->assertHasNoErrors();
         $this->assertSame($admin->id, session('admin.panel_user'));
         $this->assertSame(session()->getId(), session('admin.panel_session'));
+        $this->assertSame($admin->getRememberToken(), $admin->fresh()->getRememberToken());
+        $this->assertFalse(Cookie::hasQueued(auth('web')->getRecallerName()));
+        $this->assertIsInt(session('admin.authenticated_at'));
+    }
+
+    public function test_panel_expires_at_the_idle_deadline_without_changing_marketplace_configuration(): void
+    {
+        $this->freezeSecond();
+        $admin = $this->admin();
+        $lifetime = config('session.lifetime');
+        $this->panelSession($admin);
+
+        $this->travel(30)->minutes();
+        $this->get('/admin')->assertRedirect('/admin/login')->assertSessionHas('admin.session_expired');
+        $this->assertGuest('web');
+        $this->assertSame($lifetime, config('session.lifetime'));
+    }
+
+    public function test_panel_activity_never_extends_the_absolute_deadline(): void
+    {
+        $this->freezeSecond();
+        $this->panelSession($this->admin());
+        $start = now()->subDay()->addMinute()->getTimestamp();
+        $this->withSession(['admin.authenticated_at' => $start]);
+        $this->get('/admin')->assertOk()->assertSessionHas('admin.authenticated_at', $start);
+
+        $this->travel(1)->minute();
+        $this->get('/admin')->assertRedirect('/admin/login');
+    }
+
+    public function test_background_livewire_updates_do_not_renew_idle_time_and_expired_updates_are_rejected(): void
+    {
+        $this->freezeSecond();
+        $this->panelSession($this->admin());
+        $target = User::factory()->create();
+        $activeAt = now()->getTimestamp();
+        $response = $this->get(UserResource::getUrl('view', ['record' => $target]))->assertOk();
+        preg_match_all('/wire:snapshot="([^"]+)"/', $response->getContent(), $matches);
+        $snapshot = collect($matches[1])->map(fn ($value) => html_entity_decode($value, ENT_QUOTES))
+            ->first(fn ($value) => str_contains(json_decode($value, true)['memo']['name'], 'ViewUser'));
+        $this->assertNotNull($snapshot);
+        $update = function (array $calls) use ($snapshot) {
+            \Livewire\trigger('flush-state');
+
+            return $this->postJson(Livewire::getUpdateUri(), [
+                'components' => [['snapshot' => $snapshot, 'updates' => [], 'calls' => $calls]],
+            ], ['X-Livewire' => 'true']);
+        };
+
+        $this->travel(29)->minutes();
+        $update([])->assertOk()->assertSessionHas('admin.last_activity_at', $activeAt);
+        $this->travel(1)->minute();
+        $update([['path' => '', 'method' => 'mountAction', 'params' => ['suspend']]])
+            ->assertRedirect('/admin/login');
+        $this->assertSame('active', $target->fresh()->status);
+    }
+
+    public function test_user_rows_open_detail_pages_with_the_same_state_aware_actions(): void
+    {
+        $admin = $this->admin();
+        $target = User::factory()->create();
+        $this->panelSession($admin);
+        $url = UserResource::getUrl('view', ['record' => $target]);
+        $this->get(UserResource::getUrl())->assertOk()->assertSee($url)
+            ->assertSee('fi-ac-icon-btn-action')->assertSee('x-tooltip', escape: false);
+        $this->get($url)->assertOk();
+
+        Livewire::test(ViewUser::class, ['record' => $target->getRouteKey()])
+            ->assertActionVisible('suspend')
+            ->assertActionHidden('activate')
+            ->callAction('suspend', data: ['reason' => 'Reviewed account'])
+            ->assertHasNoActionErrors()
+            ->assertActionVisible('activate')
+            ->assertActionHidden('suspend');
+        $this->assertSame('suspended', $target->fresh()->status);
+    }
+
+    public function test_property_detail_uses_localized_typed_specifications_in_catalog_order(): void
+    {
+        config(['admin.locale' => 'ar']);
+        $this->panelSession($this->admin());
+        $this->seed(ReferenceDataSeeder::class);
+        $type = PropertyType::whereCode('apartment')->firstOrFail();
+        $property = Property::factory()->create(['property_type_id' => $type->id]);
+        $electricity = PropertyAttribute::whereCode('electricity')->firstOrFail();
+        $bathrooms = PropertyAttribute::whereCode('bathrooms')->firstOrFail();
+        $finishing = PropertyAttribute::whereCode('finishing')->firstOrFail();
+        $premium = $finishing->options()->where('code', 'premium')->firstOrFail();
+
+        foreach ([
+            [$bathrooms, ['value_integer' => 0]],
+            [$finishing, ['attribute_option_id' => $premium->id]],
+            [$electricity, ['value_boolean' => false]],
+        ] as [$definition, $value]) {
+            $property->attributeValues()->create([
+                'property_type_id' => $type->id,
+                'attribute_id' => $definition->id,
+                'data_type' => $definition->data_type,
+                ...$value,
+            ]);
+        }
+
+        $this->get(PropertyResource::getUrl('view', ['record' => $property]))
+            ->assertOk()->assertSee('المواصفات')->assertSee($type->name_ar)
+            ->assertSeeTextInOrder([$electricity->name_ar, 'لا', $bathrooms->name_ar, '0', $finishing->name_ar, $premium->name_ar])
+            ->assertDontSee('single_select');
     }
 
     public function test_platform_api_requires_a_current_panel_session_and_rechecks_revocation(): void

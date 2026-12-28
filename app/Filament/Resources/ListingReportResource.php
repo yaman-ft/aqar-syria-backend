@@ -7,6 +7,7 @@ use App\Actions\ManageListingReport;
 use App\Enums\AuthorizationPermission as Permission;
 use App\Enums\ListingStatus;
 use App\Filament\Pages\ListListingReport;
+use App\Filament\Pages\ViewListingReport;
 use App\Models\Listing;
 use App\Models\ListingReport;
 use App\Models\User;
@@ -33,7 +34,7 @@ class ListingReportResource extends AdminResource
 
     public static function getPages(): array
     {
-        return ['index' => ListListingReport::route('/')];
+        return ['index' => ListListingReport::route('/'), 'view' => ViewListingReport::route('/{record}')];
     }
 
     public static function table(Table $table): Table

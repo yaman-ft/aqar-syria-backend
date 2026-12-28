@@ -3,16 +3,10 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Resources\VerificationRequestResource;
-use Filament\Resources\Pages\ViewRecord;
 
-class ViewVerificationRequest extends ViewRecord
+class ViewVerificationRequest extends ViewAdminRecord
 {
     protected static string $resource = VerificationRequestResource::class;
-
-    protected function getHeaderActions(): array
-    {
-        return array_map(fn ($action) => $action->record($this->getRecord()), VerificationRequestResource::decisions());
-    }
 
     public function getTitle(): string
     {

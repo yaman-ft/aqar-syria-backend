@@ -106,7 +106,7 @@ class ListingLifecycleTest extends TestCase
         $this->actingAsPanel($reviewer)->postJson("/api/v1/admin/renewals/{$renewal}/approve", ['reason' => 'Reviewed.'])->assertConflict();
         $property->forceFill(['availability_status' => 'available'])->save();
         $this->travel(2)->hours();
-        $this->postJson("/api/v1/admin/renewals/{$renewal}/approve", ['reason' => 'Reviewed.'])
+        $this->actingAsPanel($reviewer)->postJson("/api/v1/admin/renewals/{$renewal}/approve", ['reason' => 'Reviewed.'])
             ->assertOk()->assertJsonPath('data.new_expires_at', '2026-07-01T12:00:00.000000Z');
         $this->getJson($public)->assertOk();
 

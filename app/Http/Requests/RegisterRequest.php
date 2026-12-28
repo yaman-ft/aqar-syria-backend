@@ -5,11 +5,19 @@ namespace App\Http\Requests;
 use App\Enums\AuthorizationRole;
 use App\Models\User;
 use Closure;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class RegisterRequest extends EmailRequest
 {
+    public function authorize(): bool
+    {
+        abort_if(Auth::guard('web')->check() || $this->session()->has('admin.panel_user'), 409, 'Sign out before registering.');
+
+        return true;
+    }
+
     public function rules(): array
     {
         return [
@@ -21,7 +29,7 @@ class RegisterRequest extends EmailRequest
                 }
             }],
             'phone' => ['nullable', 'string', 'max:32'],
-            'password' => ['required', 'confirmed', Password::defaults()],
+            'password' => ['required', 'confirmed', Password::defaults(), 'regex:/[a-z]/', 'regex:/[A-Z]/', 'regex:/[0-9]/', 'regex:/[^A-Za-z0-9\s]/u'],
             'account_type' => ['required', Rule::in(array_keys(AuthorizationRole::registrationMap()))],
         ];
     }

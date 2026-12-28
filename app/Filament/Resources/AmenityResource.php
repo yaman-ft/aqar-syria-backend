@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Enums\AuthorizationPermission as Permission;
 use App\Filament\Pages\ListAmenity;
+use App\Filament\Pages\ViewAmenity;
 use App\Models\Amenity;
 
 class AmenityResource extends CatalogResource
@@ -22,6 +23,6 @@ class AmenityResource extends CatalogResource
 
     public static function getPages(): array
     {
-        return ['index' => ListAmenity::route('/')];
+        return ['index' => ListAmenity::route('/'), 'view' => ViewAmenity::route('/{record}')];
     }
 }

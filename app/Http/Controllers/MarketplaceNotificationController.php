@@ -14,7 +14,14 @@ class MarketplaceNotificationController
     public function index(TrustRequest $request)
     {
         return $this->owned($request)->join('marketplace_notification_events as events', 'events.id', '=', 'marketplace_notifications.event_id')
-            ->select(['marketplace_notifications.id', 'marketplace_notifications.created_at', 'read_at', 'events.type', 'events.transition'])
+            ->leftJoin('contact_requests as personal_contact', function ($join): void {
+                $join->on('personal_contact.id', '=', 'events.subject_id')
+                    ->on('personal_contact.recipient_user_id', '=', 'marketplace_notifications.user_id')
+                    ->whereNull('personal_contact.organization_id')
+                    ->where('events.type', '=', 'contact')->where('events.transition', '=', 'created');
+            })
+            ->select(['marketplace_notifications.id', 'marketplace_notifications.created_at', 'read_at', 'events.type', 'events.transition',
+                'personal_contact.id as personal_contact_request_id'])
             ->orderByDesc('marketplace_notifications.id')->simplePaginate((int) $request->validated('per_page', 20),
                 page: (int) $request->validated('page', 1))->withQueryString();
     }

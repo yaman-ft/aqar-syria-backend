@@ -28,9 +28,14 @@ class AuthController extends Controller
 {
     public function register(RegisterRequest $request, RegisterUser $registerUser): JsonResponse
     {
-        $user = $registerUser->handle($request->validated());
+        $guard = Auth::guard('web');
 
-        return response()->json(['data' => new UserResource($user->load('roles')), 'message' => 'Account created. Sign in to manage email verification.'], 201);
+        $user = $registerUser->handle($request->validated());
+        $request->session()->forget(['admin.panel_user', 'admin.panel_session', 'active_organization']);
+        $guard->login($user);
+
+        return response()->json(['data' => new UserResource($user->load('roles', 'profile')), 'message' => 'Account created. Verify your email to continue.'], 201)
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function login(LoginRequest $request): JsonResponse

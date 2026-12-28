@@ -43,7 +43,8 @@
                   },
                   "password": {
                     "type": "string",
-                    "format": "password"
+                    "format": "password",
+                    "description": "At least eight characters with uppercase and lowercase Latin letters, one digit and one non-whitespace special character. Existing server password defaults also apply."
                   },
                   "first_name": {
                     "type": "string"
@@ -82,7 +83,7 @@
         },
         "responses": {
           "201": {
-            "description": "Account created. Verification dispatch is best effort after commit. Registration does not start an authenticated session.",
+            "description": "Account created and authenticated via a regenerated web session. Email verification dispatch is best effort after commit.",
             "content": {
               "application/json": {
                 "schema": {
@@ -112,6 +113,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "An authenticated browser session must sign out before registration."
           },
           "419": {
             "description": "CSRF token mismatch",
@@ -782,7 +786,8 @@
                   },
                   "password": {
                     "type": "string",
-                    "format": "password"
+                    "format": "password",
+                    "description": "At least eight characters with uppercase and lowercase Latin letters, one digit and one non-whitespace special character. Existing server password defaults also apply."
                   },
                   "password_confirmation": {
                     "type": "string",
@@ -942,7 +947,11 @@
             "uniqueItems": true,
             "items": {
               "type": "string",
-              "enum": ["property_seeker", "property_owner", "website_admin"]
+              "enum": [
+                "property_seeker",
+                "property_owner",
+                "website_admin"
+              ]
             }
           },
           "marketplace_capabilities": {
@@ -951,7 +960,13 @@
             "uniqueItems": true,
             "items": {
               "type": "string",
-              "enum": ["seeker_workspace", "owner_workspace", "organization_workspace", "listing_favorites", "contact_requests"]
+              "enum": [
+                "seeker_workspace",
+                "owner_workspace",
+                "organization_workspace",
+                "listing_favorites",
+                "contact_requests"
+              ]
             }
           },
           "roles": {
@@ -963,15 +978,60 @@
           },
           "profile": {
             "properties": {
-              "country_id": {"type":["integer","null"]},
-              "residence_location_id": {"type":["string","null"],"format":"uuid"},
-              "preferred_currency_id": {"type":["integer","null"]},
-              "preferred_language": {"type":"string"},
-              "preferred_contact_method": {"type":["string","null"]},
-              "whatsapp_number": {"type":["string","null"]},
-              "bio": {"type":["string","null"]},
-              "avatar_path": {"type":["string","null"]},
-              "onboarding_completed_at": {"type":["string","null"],"format":"date-time","readOnly":true}
+              "country_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "residence_location_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "preferred_currency_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "preferred_language": {
+                "type": "string"
+              },
+              "preferred_contact_method": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "whatsapp_number": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "bio": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "avatar_path": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "onboarding_completed_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "readOnly": true
+              }
             },
             "type": [
               "object",

@@ -28,7 +28,7 @@ class VerificationRequestResource extends AdminResource
 
     protected static Permission $permission = Permission::ReviewVerifications;
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Accounts';
+    protected static string|\UnitEnum|null $navigationGroup = 'Moderation';
 
     public static function getNavigationBadge(): ?string
     {
@@ -89,7 +89,7 @@ class VerificationRequestResource extends AdminResource
                 TextEntry::make('property_id')->label(__('Property'))->visible(fn (VerificationRequest $record) => $record->property_id !== null),
             ]),
             Section::make(__('Review decision'))->columns(2)->columnSpanFull()->schema([
-                TextEntry::make('status')->label(__('Status'))->badge()->formatStateUsing(fn (string $state) => static::statusOptions()[$state]),
+                TextEntry::make('status')->label(__('Status'))->badge()->formatStateUsing(fn (string $state) => static::enumLabel($state)),
                 TextEntry::make('reviewer.name')->label(__('Reviewer'))->placeholder('—'),
                 TextEntry::make('reviewed_at')->label(__('Reviewed at'))->dateTime()->placeholder('—'),
                 TextEntry::make('reason')->label(__('Reason'))->placeholder('—'),
@@ -111,7 +111,7 @@ class VerificationRequestResource extends AdminResource
             TextColumn::make('verification_type')->label(__('Verification type'))->state(fn (VerificationRequest $record) => __(ucfirst($record->verificationType()))),
             TextColumn::make(app()->isLocale('ar') ? 'organization.name_ar' : 'organization.name_en')->label(__('Organization'))->placeholder('—'),
             TextColumn::make('property_id')->label(__('Property'))->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
-            TextColumn::make('status')->label(__('Status'))->badge()->formatStateUsing(fn (string $state) => static::statusOptions()[$state]),
+            TextColumn::make('status')->label(__('Status'))->badge()->formatStateUsing(fn (string $state) => static::enumLabel($state)),
             TextColumn::make('created_at')->label(__('Submitted at'))->dateTime()->sortable(),
             TextColumn::make('reviewer.name')->label(__('Reviewer'))->placeholder('—')->toggleable(),
             TextColumn::make('reviewed_at')->label(__('Reviewed at'))->dateTime()->toggleable(),
@@ -140,8 +140,7 @@ class VerificationRequestResource extends AdminResource
                     ->when($dates['from'] ?? null, fn (Builder $query, string $date) => $query->where('created_at', '>=', $date))
                     ->when($dates['until'] ?? null, fn (Builder $query, string $date) => $query->where('created_at', '<', Carbon::parse($date, 'UTC')->addDay()));
             }),
-        ])->emptyStateHeading(__('No verification requests'))
-            ->recordUrl(fn (VerificationRequest $record) => static::getUrl('view', ['record' => $record]));
+        ])->emptyStateHeading(__('No verification requests'));
     }
 
     public static function decisions(): array

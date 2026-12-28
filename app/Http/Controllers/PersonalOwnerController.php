@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\SaveProperty;
+use App\Actions\ValidatePropertyBoundary;
 use App\Enums\ContactRequestStatus;
 use App\Enums\ListingStatus;
 use App\Enums\PropertyAvailability;
@@ -126,9 +127,28 @@ class PersonalOwnerController
             'location_trail' => array_reverse($trail),
             'media_limits' => [
                 'max_images' => config('property-media.max_images'),
-                'max_kibibytes' => config('property-media.max_kilobytes'),
+                'max_batch_files' => (int) ini_get('max_file_uploads'),
+                'max_kibibytes' => $this->mediaFileKibibytes(),
+                'max_request_bytes' => max(0, ini_parse_quantity((string) ini_get('post_max_size'))),
+                'processing_available' => function_exists('imagewebp') && function_exists('exif_read_data') && (bool) (imagetypes() & IMG_WEBP),
             ],
         ]]);
+    }
+
+    private function mediaFileKibibytes(): int
+    {
+        $appLimit = (int) config('property-media.max_kilobytes');
+        $phpLimit = ini_parse_quantity((string) ini_get('upload_max_filesize'));
+
+        return $phpLimit > 0 ? min($appLimit, intdiv($phpLimit, 1024)) : $appLimit;
+    }
+
+    public function boundary(Request $request, string $location)
+    {
+        Gate::authorize('viewAny', Property::class);
+
+        return response()->json(['data' => app(ValidatePropertyBoundary::class)
+            ->geometry(Location::publicReference()->findOrFail($location))]);
     }
 
     public function listingShow(Request $request, string $listing)

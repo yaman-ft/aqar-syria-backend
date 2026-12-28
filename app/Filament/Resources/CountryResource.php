@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Enums\AuthorizationPermission as Permission;
 use App\Filament\Pages\ListCountry;
+use App\Filament\Pages\ViewCountry;
 use App\Models\Country;
 
 class CountryResource extends CatalogResource
@@ -22,6 +23,6 @@ class CountryResource extends CatalogResource
 
     public static function getPages(): array
     {
-        return ['index' => ListCountry::route('/')];
+        return ['index' => ListCountry::route('/'), 'view' => ViewCountry::route('/{record}')];
     }
 }

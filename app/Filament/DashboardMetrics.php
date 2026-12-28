@@ -15,6 +15,7 @@ class DashboardMetrics
     public static function periods(): array
     {
         return [
+            'today' => __('admin.dashboard.today'),
             '7' => __('Last 7 days'),
             '30' => __('Last 30 days'),
             '90' => __('Last 90 days'),
@@ -25,11 +26,19 @@ class DashboardMetrics
     public static function start(Carbon $now, mixed $period): Carbon
     {
         return match ($period) {
+            'today' => $now->copy()->startOfDay(),
             '7' => $now->copy()->startOfDay()->subDays(6),
             '90' => $now->copy()->startOfDay()->subDays(89),
             '12m' => $now->copy()->startOfMonth()->subMonths(11),
             default => $now->copy()->startOfDay()->subDays(29),
         };
+    }
+
+    public static function selection(mixed $period): string
+    {
+        return (is_string($period) || is_int($period)) && array_key_exists($period, static::periods())
+            ? (string) $period
+            : '30';
     }
 
     public static function series(Builder $query, string $column, mixed $period): array

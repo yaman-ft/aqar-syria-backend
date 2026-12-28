@@ -4,11 +4,13 @@ AqarSyriaNL is a Syrian real estate marketplace with a responsive Arabic RTL web
 
 The [Phase 16 read contract](docs/personal-owner-workspace.md) documents the personal owner workspace API and its authorization boundaries.
 
+Phase 16.2 extends the existing Filament administration panel with [record details and dashboard workflows](docs/admin-panel-architecture.md) and [dedicated session timeouts](docs/admin-session-security.md). The [phase report](docs/phase-16-2-filament.md) tracks acceptance evidence.
+
 ## Technology and repository baseline
 
 - The existing REST backend uses Laravel 13 and PHP 8.5. The inspected installation has Laravel 13.43.0, PHP 8.5.13, Sanctum 4.5.0, and Spatie Laravel Permission 8.5.1.
 - PostgreSQL is the target database. The example environment defaults to SQLite, and the PHPUnit configuration specifies SQLite in memory. Verify PostgreSQL-specific migrations, constraints, and concurrency against an isolated PostgreSQL database when the relevant phase is implemented.
-- The target frontend uses Angular, PrimeNG, Tailwind CSS, and Leaflet. This backend declares Tailwind CSS 4 and Vite. Angular, PrimeNG, and Leaflet are frontend stack choices. Filament is the planned administration interface and is absent from the current Composer requirements. Use Git and GitHub for version control and review. Never push to main automatically.
+- The target frontend uses Angular, PrimeNG, Tailwind CSS, and Leaflet. This backend declares Tailwind CSS 4 and Vite. The existing administration panel uses Filament 5.12.7 and Livewire 4.4.13. Use Git and GitHub for version control and review. Never push to main automatically.
 - First-party SPA authentication uses Sanctum stateful cookies and Laravel sessions with CSRF protection. Use Laravel Policies and Spatie permissions for server-side authorization.
 - Current API routes include registration, login, logout, password reset and reset requests, signed email verification, and the current-user endpoint under `/api/v1`. The current public property routes are `GET /api/v1/properties` and `GET /api/v1/properties/{id}`, with UUIDs for property detail. See `AGENTS.md` for the target listings and auth contract. Keep OpenAPI aligned with implemented routes and behavior.
 

@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Enums\AuthorizationPermission as Permission;
 use App\Filament\Pages\ListAttributeOption;
+use App\Filament\Pages\ViewAttributeOption;
 use App\Models\AttributeOption;
 
 class AttributeOptionResource extends CatalogResource
@@ -22,6 +23,6 @@ class AttributeOptionResource extends CatalogResource
 
     public static function getPages(): array
     {
-        return ['index' => ListAttributeOption::route('/')];
+        return ['index' => ListAttributeOption::route('/'), 'view' => ViewAttributeOption::route('/{record}')];
     }
 }

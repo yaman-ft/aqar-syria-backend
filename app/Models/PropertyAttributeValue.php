@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AttributeDataType;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class PropertyAttributeValue extends Model
@@ -30,6 +31,16 @@ class PropertyAttributeValue extends Model
     public function selectedOptions(): BelongsToMany
     {
         return $this->belongsToMany(AttributeOption::class, 'property_attribute_options', 'property_attribute_id');
+    }
+
+    public function definition(): BelongsTo
+    {
+        return $this->belongsTo(PropertyAttribute::class, 'attribute_id');
+    }
+
+    public function selectedOption(): BelongsTo
+    {
+        return $this->belongsTo(AttributeOption::class, 'attribute_option_id');
     }
 
     public function value(): mixed

@@ -347,6 +347,13 @@
           },
           "transition": {
             "type": "string"
+          },
+          "personal_contact_request_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Contact request identifier for a creation event addressed to this personal recipient."
           }
         },
         "required": [

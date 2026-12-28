@@ -44,6 +44,10 @@ class ManagePropertyControllerTest extends TestCase
         $payload['amenity_ids'] = [Amenity::query()->active()->firstOrFail()->id];
         $this->actingAs($owner, 'web');
 
+        $this->postJson(self::PATH, array_replace($payload, [
+            'private_latitude' => 36.2021, 'private_longitude' => 37.1343,
+        ]))->assertUnprocessable()->assertJsonValidationErrors('private_latitude');
+
         $id = $this->postJson(self::PATH, $payload)->assertCreated()
             ->assertJsonPath('data.created_by', $owner->id)
             ->assertJsonPath('data.owner_user_id', $owner->id)
@@ -359,12 +363,12 @@ class ManagePropertyControllerTest extends TestCase
 
         return [
             'property_type_id' => $type->id,
-            'location_id' => Location::query()->publicReference()->firstOrFail()->id,
+            'location_id' => Location::query()->where('code', 'sy-damascus-city')->sole()->id,
             'total_area' => 120,
             'net_area' => 100,
             'private_address' => 'Exact apartment address',
             'private_latitude' => 33.512345,
-            'private_longitude' => 36.212345,
+            'private_longitude' => 36.291234,
             'location_visibility' => 'private',
             'availability_status' => 'available',
             'attributes' => [

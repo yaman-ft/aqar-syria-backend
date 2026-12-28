@@ -7,6 +7,7 @@ use App\Models\Country;
 use App\Models\PropertyType;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
@@ -75,5 +76,8 @@ abstract class CatalogResource extends AdminResource
                 'action' => $record === null ? 'created' : 'labels_updated', 'created_at' => now(),
             ]);
         }, attempts: 3);
+
+        $record?->refresh();
+        Notification::make()->title(__('admin.records.catalog_saved'))->success()->send();
     }
 }

@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Enums\AuthorizationPermission as Permission;
 use App\Filament\Pages\ListCurrency;
+use App\Filament\Pages\ViewCurrency;
 use App\Models\Currency;
 
 class CurrencyResource extends CatalogResource
@@ -22,6 +23,6 @@ class CurrencyResource extends CatalogResource
 
     public static function getPages(): array
     {
-        return ['index' => ListCurrency::route('/')];
+        return ['index' => ListCurrency::route('/'), 'view' => ViewCurrency::route('/{record}')];
     }
 }

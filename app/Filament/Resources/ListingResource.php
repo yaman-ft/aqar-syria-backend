@@ -6,6 +6,7 @@ use App\Actions\ManageListing;
 use App\Enums\AuthorizationPermission as Permission;
 use App\Enums\ListingStatus;
 use App\Filament\Pages\ListListing;
+use App\Filament\Pages\ViewListing;
 use App\Models\Listing;
 use App\Models\User;
 use Filament\Forms\Components\TextInput;
@@ -31,19 +32,19 @@ class ListingResource extends AdminResource
 
     protected static array $searchable = ['title', 'slug'];
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Moderation';
+    protected static string|\UnitEnum|null $navigationGroup = 'Marketplace';
 
     protected static function relatedDetails(): array
     {
         return [
-            RepeatableEntry::make('review_snapshot')->state(fn (Listing $record) => $record->reviewedImages()->get(['media.id'])->map(fn ($image) => [
+            RepeatableEntry::make('review_snapshot')->label(__('Review snapshot'))->state(fn (Listing $record) => $record->reviewedImages()->get(['media.id'])->map(fn ($image) => [
                 'url' => route('panel.listing-media', [$record->id, $image->id, 'thumbnail']),
             ])->all())->schema([ImageEntry::make('url')->label(__('Reviewed image'))]),
-            ...array_map(fn (string $table, string $label) => TextEntry::make($label)->state(fn (Listing $record) => DB::table($table)->where('listing_id', $record->id)->latest('id')->limit(20)->get()
+            ...array_map(fn (string $table, string $label) => TextEntry::make($label)->label(__(str($label)->headline()->toString()))->state(fn (Listing $record) => DB::table($table)->where('listing_id', $record->id)->latest('id')->limit(20)->get()
                 ->map(fn ($row) => match ($table) {
-                    'listing_reviews' => "$row->reviewed_at ? $row->decision ? $row->reason",
-                    'listing_status_history' => "$row->changed_at ? $row->old_status ? $row->new_status",
-                    default => "$row->changed_at ? $row->old_price ? $row->new_price",
+                    'listing_reviews' => $row->reviewed_at.' · '.static::enumLabel($row->decision).' · '.$row->reason,
+                    'listing_status_history' => $row->changed_at.' · '.static::enumLabel($row->old_status ?? 'unavailable').' → '.static::enumLabel($row->new_status),
+                    default => "$row->changed_at · $row->old_price → $row->new_price",
                 })->all())->listWithLineBreaks(),
                 ['listing_reviews', 'listing_status_history', 'listing_price_history'],
                 ['moderation_history', 'status_history', 'price_history'],
@@ -53,7 +54,7 @@ class ListingResource extends AdminResource
 
     public static function getPages(): array
     {
-        return ['index' => ListListing::route('/')];
+        return ['index' => ListListing::route('/'), 'view' => ViewListing::route('/{record}')];
     }
 
     public static function table(Table $table): Table
@@ -76,6 +77,13 @@ class ListingResource extends AdminResource
                 return $query->when($safe['type'] ?? null, fn ($query, $id) => $query->whereRelation('property', 'property_type_id', $id))
                     ->when($safe['location'] ?? null, fn ($query, $id) => $query->whereRelation('property', 'location_id', $id));
             }),
+            Filter::make('publicly_visible')->label(__('Public listings'))
+                ->query(fn (Builder $query) => $query->publiclyVisible()),
+            Filter::make('effective_expiration')->label(__('Expired listings'))
+                ->query(fn (Builder $query) => $query->where(fn (Builder $expiration) => $expiration
+                    ->where('publication_status', ListingStatus::Expired)
+                    ->orWhere(fn (Builder $published) => $published->where('publication_status', ListingStatus::Published)
+                        ->where('expires_at', '<=', now('UTC')->format('Y-m-d H:i:s.u'))))),
             static::enumFilter('purpose', ['sale', 'rent']),
             static::enumFilter('publication_status', ['draft', 'pending_review', 'published', 'rejected', 'suspended', 'expired', 'archived', 'closed'])]);
     }
@@ -85,7 +93,8 @@ class ListingResource extends AdminResource
         $states = ListingStatus::class;
 
         return array_map(fn (array $decision) => static::decision(
-            $decision[0], fn (Listing $record) => $record->publication_status === $decision[1],
+            $decision[0], fn (Listing $record) => $record->publication_status === $decision[1]
+                && ($decision[0] !== 'suspend' || $record->expires_at?->isFuture()),
             fn (User $actor, Listing $record, string $reason) => app(ManageListing::class)->moderate($actor, $record, $decision[2], $reason)
         ), [
             ['approve', $states::PendingReview, $states::Published],

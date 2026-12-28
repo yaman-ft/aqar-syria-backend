@@ -12,6 +12,8 @@ use App\Models\Listing;
 use App\Models\User;
 use Filament\Widgets\ChartWidget;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Locked;
 
 class MarketplaceChart extends ChartWidget
@@ -48,13 +50,25 @@ class MarketplaceChart extends ChartWidget
         };
     }
 
-    public function getDescription(): string
+    public function getDescription(): string|HtmlString
     {
-        return match ($this->metric) {
+        $description = match ($this->metric) {
             'publications' => __('Latest publication per listing during the selected period'),
             'listing-status', 'governorates', 'verification' => __('Current totals'),
             default => __('Selected period (UTC)'),
         };
+        $selection = DashboardMetrics::selection($this->pageFilters['period'] ?? null);
+        $destination = match ($this->metric) {
+            'registrations' => UserResource::filteredUrl('registration', $selection),
+            'publications', 'listing-status' => ListingResource::getUrl(),
+            'governorates' => PropertyResource::getUrl(),
+            'verification' => VerificationRequestResource::getUrl(),
+            default => null,
+        };
+
+        return $destination && static::allowed($this->metric)
+            ? new HtmlString(e($description).' · <a class="fi-link" href="'.e($destination).'">'.e(__('admin.dashboard.details')).'</a>')
+            : $description;
     }
 
     protected function getType(): string
@@ -69,7 +83,7 @@ class MarketplaceChart extends ChartWidget
     protected function getData(): array
     {
         abort_unless(static::allowed($this->metric), 403);
-        $period = $this->pageFilters['period'] ?? '30';
+        $period = DashboardMetrics::selection($this->pageFilters['period'] ?? null);
         $counts = match ($this->metric) {
             'registrations' => DashboardMetrics::series(User::query(), 'created_at', $period),
             'publications' => DashboardMetrics::series(Listing::query(), 'published_at', $period),
@@ -77,18 +91,35 @@ class MarketplaceChart extends ChartWidget
             'listing-status' => DashboardMetrics::listingStatuses()->mapWithKeys(fn ($count, $status) => [__(str($status)->headline()->toString()) => $count])->all(),
             'verification' => $this->verificationCounts(),
             'governorates' => DashboardMetrics::propertiesByGovernorate()->map(fn ($row) => [
-                'label' => app()->isLocale('ar') ? $row->name_ar : $row->name_en, 'total' => $row->total,
+                'label' => app()->isLocale('ar') ? ($row->name_ar ?: $row->name_en) : ($row->name_en ?: $row->name_ar), 'total' => $row->total,
             ])->all(),
         };
         $governorates = $this->metric === 'governorates';
+        $labels = $governorates ? array_column($counts, 'label') : array_keys($counts);
+        if (in_array($this->metric, ['registrations', 'publications', 'contacts'], true)) {
+            $labels = array_map(fn (string $bucket) => Carbon::parse($bucket, 'UTC')
+                ->locale(app()->getLocale())->isoFormat($period === '12m' ? 'MMM YYYY' : 'D MMM'), $labels);
+        }
 
         return [
-            'labels' => $governorates ? array_column($counts, 'label') : array_keys($counts),
+            'labels' => $labels,
             'datasets' => [[
                 'label' => $this->getHeading(),
                 'data' => array_map('intval', $governorates ? array_column($counts, 'total') : array_values($counts)),
                 'backgroundColor' => $this->getType() === 'doughnut' ? ['#0F766E', '#14B8A6', '#F59E0B', '#DC2626', '#64748B', '#4F46E5', '#9333EA', '#0284C7'] : '#14B8A6',
                 'borderColor' => $this->getType() === 'doughnut' ? '#FFFFFF' : '#0F766E',
+            ]],
+        ];
+    }
+
+    protected function getOptions(): array
+    {
+        return [
+            'locale' => app()->getLocale(),
+            'plugins' => ['legend' => [
+                'display' => $this->getType() === 'doughnut',
+                'position' => 'bottom',
+                'rtl' => app()->isLocale('ar'),
             ]],
         ];
     }

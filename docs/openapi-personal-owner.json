@@ -391,6 +391,15 @@
                             },
                             "max_kibibytes": {
                               "type": "integer"
+                            },
+                            "max_batch_files": {
+                              "type": "integer"
+                            },
+                            "max_request_bytes": {
+                              "type": "integer"
+                            },
+                            "processing_available": {
+                              "type": "boolean"
                             }
                           }
                         }
@@ -898,6 +907,33 @@
           },
           "422": {
             "description": "Validation failed"
+          }
+        }
+      }
+    },
+    "/api/v1/advertiser/personal/locations/{location}/boundary": {
+      "get": {
+        "summary": "Show the canonical governorate boundary for the requested catalog location",
+        "parameters": [
+          {
+            "name": "location",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "GeoJSON Polygon or MultiPolygon in data, or null where coverage is unavailable"
+          },
+          "403": {
+            "description": "Personal owner capability required"
+          },
+          "404": {
+            "description": "Catalog location unavailable"
           }
         }
       }

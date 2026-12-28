@@ -1,5 +1,7 @@
 # Platform administration
 
+See the [current panel architecture](admin-panel-architecture.md) and [session policy](admin-session-security.md) for the Phase 16.2 changes.
+
 The platform panel is at /admin and uses Filament 5.12.7 and Livewire 4.4.13 on the web guard. Enable PHP intl alongside the existing extensions. The built-in Filament assets are sufficient for this panel. Run composer install followed by php artisan filament:upgrade to publish the versioned assets after deployment. Existing Vite entry points serve the original application.
 
 Apply the panel migration and run php artisan db:seed --class=AuthorizationSeeder. Provision an existing active, email-verified account using php artisan authorization:grant-website-admin <user-id> --confirm-email=<email>. Admins sign in at /admin/login. Enroll a TOTP authenticator when prompted by the panel. Production requires MFA and the panel requires a dedicated login even when the browser already has an SPA session. Set ADMIN_REQUIRE_MFA=true to exercise required enrollment locally. The panel defaults to Arabic and Filament RTL. Set ADMIN_LOCALE=en for an English panel. Domain labels use English translation keys.

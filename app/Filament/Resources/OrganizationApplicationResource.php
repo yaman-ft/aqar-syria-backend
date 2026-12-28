@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Actions\ManageOrganization;
 use App\Enums\AuthorizationPermission as Permission;
 use App\Filament\Pages\ListOrganizationApplication;
+use App\Filament\Pages\ViewOrganizationApplication;
 use App\Models\Organization;
 use App\Models\User;
 use Filament\Tables\Table;
@@ -28,7 +29,7 @@ class OrganizationApplicationResource extends AdminResource
 
     public static function getPages(): array
     {
-        return ['index' => ListOrganizationApplication::route('/')];
+        return ['index' => ListOrganizationApplication::route('/'), 'view' => ViewOrganizationApplication::route('/{record}')];
     }
 
     public static function getEloquentQuery(): Builder

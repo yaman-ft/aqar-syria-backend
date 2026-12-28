@@ -47,7 +47,16 @@ class AuthApiTest extends TestCase
         $user = User::where('email', 'ahmad@example.test')->firstOrFail();
         $this->assertTrue($user->hasRole('property_seeker'));
         $this->assertDatabaseHas('user_profiles', ['user_id' => $user->id]);
+        $this->assertAuthenticatedAs($user, 'web');
         Notification::assertSentTo($user, VerifyEmail::class);
+    }
+
+    public function test_registration_rejects_a_password_without_complexity(): void
+    {
+        $this->postJson('/api/v1/register', $this->registration([
+            'password' => 'lowercase-only', 'password_confirmation' => 'lowercase-only',
+        ]))->assertUnprocessable()->assertJsonValidationErrors('password');
+        $this->assertGuest('web');
     }
 
     public function test_registration_rejects_a_normalized_duplicate_even_for_legacy_deleted_accounts(): void
@@ -73,9 +82,8 @@ class AuthApiTest extends TestCase
         $this->assertTrue(Hash::check($registration['password'], $user->password));
         $this->assertDatabaseHas('user_profiles', ['user_id' => $user->id]);
         $this->assertSame($registration['phone'], $user->phone);
-        $this->assertGuest('web');
-        $this->postJson('/api/v1/register', $registration)
-            ->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->assertAuthenticatedAs($user, 'web');
+        $this->postJson('/api/v1/register', $registration)->assertConflict();
         $this->assertDatabaseCount('users', 1);
         $this->actingAs($user, 'web')->postJson('/api/v1/email/verification-notification')
             ->assertServiceUnavailable()

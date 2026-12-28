@@ -13,7 +13,11 @@ abstract class TestCase extends BaseTestCase
         session()->regenerate(true);
         $this->actingAs($user, 'web')->withSession(['admin.panel_user' => $user->getKey()]);
 
-        return $this->withSession(['admin.panel_session' => session()->getId()])
+        return $this->withSession([
+            'admin.panel_session' => session()->getId(),
+            'admin.authenticated_at' => now()->getTimestamp(),
+            'admin.last_activity_at' => now()->getTimestamp(),
+        ])
             ->withCookie(config('session.cookie'), session()->getId())
             ->withCredentials();
     }

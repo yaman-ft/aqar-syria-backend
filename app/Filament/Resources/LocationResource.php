@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Enums\AuthorizationPermission as Permission;
 use App\Filament\Pages\ListLocation;
+use App\Filament\Pages\ViewLocation;
 use App\Models\Location;
 
 class LocationResource extends CatalogResource
@@ -22,6 +23,6 @@ class LocationResource extends CatalogResource
 
     public static function getPages(): array
     {
-        return ['index' => ListLocation::route('/')];
+        return ['index' => ListLocation::route('/'), 'view' => ViewLocation::route('/{record}')];
     }
 }
