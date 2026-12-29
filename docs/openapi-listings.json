@@ -1781,6 +1781,15 @@
       "Listing": {
         "type": "object",
         "properties": {
+          "public_location_status": {
+            "$ref": "openapi-properties.json#/components/schemas/ManagedProperty/properties/public_location_status"
+          },
+          "public_latitude": {
+            "$ref": "openapi-properties.json#/components/schemas/ManagedProperty/properties/public_latitude"
+          },
+          "public_longitude": {
+            "$ref": "openapi-properties.json#/components/schemas/ManagedProperty/properties/public_longitude"
+          },
           "title": {
             "type": "string",
             "maxLength": 160
@@ -2083,7 +2092,7 @@
             "type": "string"
           },
           "public_longitude": {
-            "description": "Longitude from the same public center as public_latitude.",
+            "description": "Two-decimal longitude string from the same public center as public_latitude. Both fields are omitted when unavailable.",
             "type": "string"
           },
           "media": {

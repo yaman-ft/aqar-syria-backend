@@ -14,9 +14,10 @@ class PlatformIdentity
     public static function marketplaceAffiliation(Builder $users): Builder
     {
         return $users->where(fn (Builder $query) => $query
-            ->whereHas('roles', fn (Builder $roles) => $roles
+            ->whereNotNull('users.registration_intent')
+            ->orWhereHas('roles', fn (Builder $roles) => $roles
                 ->where('guard_name', AuthorizationRole::GUARD)
-                ->whereIn('name', array_column(AuthorizationRole::registrationMap(), 'value')))
+                ->whereIn('name', [AuthorizationRole::PropertySeeker->value, AuthorizationRole::PropertyOwner->value]))
             ->orWhereIn('users.id', OrganizationMember::query()->select('user_id')));
     }
 

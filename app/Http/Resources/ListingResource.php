@@ -16,6 +16,7 @@ class ListingResource extends JsonResource
             'submitted_at', 'approved_at', 'approved_by', 'published_at', 'expires_at', 'expired_at',
             'last_renewed_at', 'renewal_count', 'closed_at', 'closed_reason', 'created_at', 'updated_at',
         ]),
+            ...($this->resource->relationLoaded('property') ? ($this->property?->publicLocationPreview() ?? []) : []),
             'publicly_visible' => $this->whenHas('publicly_visible', fn () => (bool) $this->publicly_visible),
             'cover_id' => $this->whenHas('cover_id'),
             'latest_review' => $this->whenHas('latest_review'),

@@ -8,6 +8,8 @@ Phase 16.2 extends the existing Filament administration panel with [record detai
 
 The [Phase 17 checkpoint](docs/phase-17-backend.md) covers the [public location contract](docs/public-location-contract.md) and tracks the remaining consent and organization work.
 
+Phase 17.2 adds [independent company registration](docs/account-onboarding-contract.md) and [public location recovery](docs/public-location-contract.md). The [recovery report](docs/phase-17-2-backend.md) records rollout and acceptance evidence.
+
 ## Technology and repository baseline
 
 - The existing REST backend uses Laravel 13 and PHP 8.5. The inspected installation has Laravel 13.43.0, PHP 8.5.13, Sanctum 4.5.0, and Spatie Laravel Permission 8.5.1.

@@ -7,6 +7,7 @@ use App\Enums\PropertyAvailability;
 use App\Enums\PropertyLocationVisibility;
 use Database\Factories\PropertyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +19,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Fillable(['title', 'description', 'price', 'area', 'rooms', 'age', 'type', 'location'])]
 class Property extends Model
 {
+    public const PUBLIC_DIAGNOSTIC_RELATIONS = ['address.country', 'address.parent.parent.parent'];
+
     public const PUBLIC_CENTER_RELATIONS = ['trustedPublicCenter', 'publicCenterDistrict.trustedCityCenter'];
 
     /** @use HasFactory<PropertyFactory> */
@@ -115,6 +118,81 @@ class Property extends Model
         return $this->belongsTo(Location::class, 'location_id')->publicReference()
             ->where('location_type', LocationType::District->value)
             ->where('requires_client_confirmation', false);
+    }
+
+    public function publicCoordinates(): array
+    {
+        if ($this->location_visibility !== PropertyLocationVisibility::Approximate) {
+            return [];
+        }
+
+        $center = $this->trustedPublicCenter ?? $this->publicCenterDistrict?->trustedCityCenter;
+        if ($center === null || ($this->private_latitude !== null && $this->private_longitude !== null
+            && $center->public_center_latitude == $this->private_latitude
+            && $center->public_center_longitude == $this->private_longitude)) {
+            return [];
+        }
+
+        return [
+            'public_latitude' => $center->public_center_latitude,
+            'public_longitude' => $center->public_center_longitude,
+        ];
+    }
+
+    public function publicLocationFailure(): string
+    {
+        $location = $this->address;
+        if ($location === null || $location->location_type === null || $location->country === null) {
+            return 'invalid_location_reference';
+        }
+        if (! in_array($location->location_type, [LocationType::City, LocationType::District], true)) {
+            return 'unsupported_location';
+        }
+        if ($location->requires_client_confirmation || ! $location->country->is_active) {
+            return 'unconfirmed_or_inactive_location';
+        }
+
+        for ($ancestor = $location; $ancestor !== null; $ancestor = $ancestor->parent) {
+            if (! $ancestor->is_active) {
+                return 'unconfirmed_or_inactive_location';
+            }
+            if ($ancestor->location_type === LocationType::Country) {
+                break;
+            }
+        }
+
+        return ($this->trustedPublicCenter ?? $this->publicCenterDistrict?->trustedCityCenter) === null
+            ? 'missing_trusted_center'
+            : 'private_coordinate_collision';
+    }
+
+    public function publicLocationPreview(): array
+    {
+        $coordinates = $this->publicCoordinates();
+
+        return [
+            'public_location_status' => match (true) {
+                $this->location_visibility !== PropertyLocationVisibility::Approximate => 'private',
+                $coordinates !== [] => 'resolved',
+                default => $this->publicLocationFailure(),
+            },
+            ...$coordinates,
+        ];
+    }
+
+    public static function constrainListingsToPublicBounds(Builder $listings, array $bounds): Builder
+    {
+        $inBounds = fn (Builder $center) => $center
+            ->whereBetween('public_center_latitude', [$bounds['south'], $bounds['north']])
+            ->whereBetween('public_center_longitude', [$bounds['west'], $bounds['east']])
+            ->where(fn (Builder $query) => $query->whereNull('p.private_latitude')->orWhereNull('p.private_longitude')
+                ->orWhereColumn('public_center_latitude', '<>', 'p.private_latitude')
+                ->orWhereColumn('public_center_longitude', '<>', 'p.private_longitude'));
+
+        return $listings->where('p.location_visibility', PropertyLocationVisibility::Approximate->value)
+            ->where(fn (Builder $query) => $query->whereHas('property.trustedPublicCenter', $inBounds)
+                ->orWhere(fn (Builder $fallback) => $fallback->whereDoesntHave('property.trustedPublicCenter')
+                    ->whereHas('property.publicCenterDistrict.trustedCityCenter', $inBounds)));
     }
 
     public function listings(): HasMany

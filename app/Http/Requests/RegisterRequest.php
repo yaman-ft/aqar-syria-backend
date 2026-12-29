@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\AuthorizationRole;
+use App\Enums\RegistrationIntent;
 use App\Models\User;
 use Closure;
 use Illuminate\Support\Facades\Auth;
@@ -30,7 +30,7 @@ class RegisterRequest extends EmailRequest
             }],
             'phone' => ['nullable', 'string', 'max:32'],
             'password' => ['required', 'confirmed', Password::defaults(), 'regex:/[a-z]/', 'regex:/[A-Z]/', 'regex:/[0-9]/', 'regex:/[^A-Za-z0-9\s]/u'],
-            'account_type' => ['required', Rule::in(array_keys(AuthorizationRole::registrationMap()))],
+            'account_type' => ['required', Rule::enum(RegistrationIntent::class)],
         ];
     }
 }

@@ -294,10 +294,12 @@
                             "required": ["id", "alt_text", "is_cover", "sort_order", "width", "height", "url", "thumbnail_url"]
                           },
                           "public_latitude": {
-                            "type": "string"
+                            "type": "string",
+                            "description": "Two-decimal latitude string from the same authorized public point used for the inclusive south/north bounds."
                           },
                           "public_longitude": {
-                            "type": "string"
+                            "type": "string",
+                            "description": "Two-decimal longitude string from the same authorized public point used for the inclusive west/east bounds."
                           }
                         },
                         "required": [

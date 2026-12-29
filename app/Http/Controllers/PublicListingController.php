@@ -8,6 +8,7 @@ use App\Http\Resources\ListingImageResource;
 use App\Http\Resources\PublicListingResource;
 use App\Http\Resources\PublicPropertyResource;
 use App\Models\Listing;
+use App\Models\Property;
 use Illuminate\Http\JsonResponse;
 
 class PublicListingController extends Controller
@@ -27,15 +28,7 @@ class PublicListingController extends Controller
         $filters = $request->validated();
         $limit = $filters['limit'] ?? 100;
         $query = $search->order($search->query($filters), $filters['sort'] ?? 'newest');
-        $inBounds = fn ($center) => $center
-            ->whereBetween('public_center_latitude', [$filters['south'], $filters['north']])
-            ->whereBetween('public_center_longitude', [$filters['west'], $filters['east']])
-            ->where(fn ($q) => $q->whereNull('p.private_latitude')->orWhereNull('p.private_longitude')
-                ->orWhereColumn('public_center_latitude', '<>', 'p.private_latitude')->orWhereColumn('public_center_longitude', '<>', 'p.private_longitude'));
-        $rows = $query->where('p.location_visibility', 'approximate')
-            ->where(fn ($query) => $query->whereHas('property.trustedPublicCenter', $inBounds)
-                ->orWhere(fn ($fallback) => $fallback->whereDoesntHave('property.trustedPublicCenter')
-                    ->whereHas('property.publicCenterDistrict.trustedCityCenter', $inBounds)))
+        $rows = Property::constrainListingsToPublicBounds($query, $filters)
             ->with(['property.trustedPublicCenter', 'property.publicCenterDistrict.trustedCityCenter', 'reviewedCoverImages'])->limit($limit + 1)->get();
         $markers = [];
         foreach ($rows->take($limit) as $listing) {

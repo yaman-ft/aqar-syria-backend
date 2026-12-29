@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 class SaveProperty
 {
-    public const RELATIONS = ['attributeValues.selectedOptions', 'amenities'];
+    public const RELATIONS = ['attributeValues.selectedOptions', 'amenities', ...Property::PUBLIC_DIAGNOSTIC_RELATIONS, ...Property::PUBLIC_CENTER_RELATIONS];
 
     public function __construct(private ManageListing $listings) {}
 

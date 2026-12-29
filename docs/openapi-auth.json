@@ -63,10 +63,9 @@
                     "format": "password"
                   },
                   "account_type": {
-                    "enum": [
-                      "seeker",
-                      "owner"
-                    ]
+                    "type": "string",
+                    "description": "Public registration intent. Company registration starts without a personal or organization authorization role.",
+                    "enum": ["seeker", "owner", "company"]
                   }
                 },
                 "required": [
@@ -941,6 +940,48 @@
             ],
             "format": "date-time"
           },
+          "registration_intent": {
+            "type": ["string", "null"],
+            "enum": ["seeker", "owner", "company", null],
+            "description": "Null for accounts with no recorded registration intent."
+          },
+          "organization_application": {
+            "type": ["object", "null"],
+            "description": "Latest submitted application owned by this verified user.",
+            "required": ["id", "status", "rejection_reason"],
+            "properties": {
+              "id": { "type": "integer" },
+              "status": { "enum": ["pending", "active", "rejected", "suspended"] },
+              "rejection_reason": { "type": ["string", "null"] }
+            }
+          },
+          "available_workspaces": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "enum": ["seeker_workspace", "owner_workspace", "organization_workspace", "company_onboarding"] }
+          },
+          "organization_memberships": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "organization_id", "roles"],
+              "properties": {
+                "id": { "type": "integer" },
+                "organization_id": { "type": "integer" },
+                "roles": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          },
+          "account_capabilities": {
+            "type": "object",
+            "required": ["manage_profile", "submit_organization_application", "view_organization_applications", "manage_notifications"],
+            "properties": {
+              "manage_profile": { "type": "boolean" },
+              "submit_organization_application": { "type": "boolean" },
+              "view_organization_applications": { "type": "boolean" },
+              "manage_notifications": { "type": "boolean" }
+            }
+          },
           "authorization_roles": {
             "description": "Canonical user-scoped roles. Organization roles are scoped to memberships.",
             "type": "array",
@@ -1045,7 +1086,13 @@
           "status",
           "email_verified_at",
           "roles",
-          "authorization_roles"
+          "authorization_roles",
+          "marketplace_capabilities",
+          "registration_intent",
+          "organization_application",
+          "available_workspaces",
+          "organization_memberships",
+          "account_capabilities"
         ]
       }
     }

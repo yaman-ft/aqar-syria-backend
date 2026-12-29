@@ -124,7 +124,7 @@ Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
         ->where(['organization' => '[1-9][0-9]{0,17}', 'membership' => '[1-9][0-9]{0,17}', 'application' => '[1-9][0-9]{0,17}'])
         ->scopeBindings()->group(function () {
             Route::get('organizations', [OrganizationController::class, 'index']);
-            Route::post('organizations', [OrganizationApplicationController::class, 'store'])->middleware('throttle:organization-application');
+            Route::post('organizations', [OrganizationApplicationController::class, 'store'])->middleware(['throttle:organization-application', PrivateResponse::class]);
             Route::get('organizations/{organization}', [OrganizationController::class, 'show']);
             Route::patch('organizations/{organization}', [OrganizationController::class, 'update']);
             Route::get('organizations/{organization}/members', [OrganizationMemberController::class, 'index']);
@@ -133,7 +133,7 @@ Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
             Route::post('organizations/{organization}/invitations', [OrganizationInvitationController::class, 'store'])->middleware('throttle:organization-invite');
             Route::post('invitations/accept', [OrganizationInvitationController::class, 'accept'])->middleware('throttle:organization-invite-response');
             Route::post('invitations/reject', [OrganizationInvitationController::class, 'reject'])->middleware('throttle:organization-invite-response');
-            Route::get('organization-applications', [OrganizationApplicationController::class, 'index']);
+            Route::get('organization-applications', [OrganizationApplicationController::class, 'index'])->middleware(PrivateResponse::class);
             Route::get('me/organization-context', [OrganizationContextController::class, 'show']);
             Route::delete('me/organization-context', [OrganizationContextController::class, 'destroy']);
             Route::post('organizations/{organization}/switch', [OrganizationContextController::class, 'select']);

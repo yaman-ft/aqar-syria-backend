@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AuthorizationPermission;
+use App\Enums\RegistrationIntent;
 use App\Policies\TrustPolicy;
 use Database\Factories\UserFactory;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
@@ -39,6 +40,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'is_verified' => 'boolean',
             'last_login_at' => 'datetime',
             'password' => 'hashed',
+            'registration_intent' => RegistrationIntent::class,
         ];
     }
 

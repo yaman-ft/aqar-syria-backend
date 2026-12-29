@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Enums\AuthorizationRole;
+use App\Enums\RegistrationIntent;
 use App\Jobs\SendEmailVerification;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -19,19 +20,22 @@ class RegisterUser
     public function handle(#[\SensitiveParameter] array $data): User
     {
         $accountType = $data['account_type'] ?? null;
-        $role = is_string($accountType) ? (AuthorizationRole::registrationMap()[$accountType] ?? null) : null;
+        $intent = is_string($accountType) ? RegistrationIntent::tryFrom($accountType) : null;
 
-        if ($role === null) {
+        if ($intent === null) {
             throw ValidationException::withMessages(['account_type' => __('validation.in', ['attribute' => 'account type'])]);
         }
 
         try {
-            return DB::transaction(function () use ($data, $role): User {
+            return DB::transaction(function () use ($data, $intent): User {
                 $data['name'] = trim($data['first_name'].' '.$data['last_name']);
                 $data['password'] = Hash::make($data['password']);
-                $user = User::create(Arr::except($data, 'account_type'));
+                $user = new User(Arr::except($data, 'account_type'));
+                $user->forceFill(['registration_intent' => $intent])->save();
                 $user->profile()->create();
-                $user->assignRole(Role::firstOrCreate(['name' => $role->value, 'guard_name' => AuthorizationRole::GUARD]));
+                if ($role = $intent->initialRole()) {
+                    $user->assignRole(Role::firstOrCreate(['name' => $role->value, 'guard_name' => AuthorizationRole::GUARD]));
+                }
 
                 DB::afterCommit(function () use ($user): void {
                     try {

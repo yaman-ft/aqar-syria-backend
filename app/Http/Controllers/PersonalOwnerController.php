@@ -12,7 +12,6 @@ use App\Http\Resources\ListingImageResource;
 use App\Http\Resources\ListingResource;
 use App\Http\Resources\LocationResource;
 use App\Http\Resources\ManagedPropertyResource;
-use App\Http\Resources\PublicPropertyResource;
 use App\Http\Resources\VerificationResource;
 use App\Models\Listing;
 use App\Models\ListingRenewal;
@@ -112,7 +111,7 @@ class PersonalOwnerController
     public function propertyShow(Request $request, string $property)
     {
         $record = app(PropertyPolicy::class)->visibleProperties($request->user(), null)
-            ->with([...SaveProperty::RELATIONS, 'address.parent.parent.parent', ...Property::PUBLIC_CENTER_RELATIONS])
+            ->with(SaveProperty::RELATIONS)
             ->findOrFail($property);
         $trail = [];
         for ($location = $record->address; $location && count($trail) < 4; $location = $location->parent) {
@@ -123,7 +122,6 @@ class PersonalOwnerController
 
         return response()->json(['data' => [
             ...(new ManagedPropertyResource($record))->resolve($request),
-            ...PublicPropertyResource::locationFields($record),
             'location_trail' => array_reverse($trail),
             'media_limits' => [
                 'max_images' => config('property-media.max_images'),
@@ -153,7 +151,8 @@ class PersonalOwnerController
 
     public function listingShow(Request $request, string $listing)
     {
-        $record = $this->listingDetails($request)->findOrFail($listing);
+        $record = $this->listingDetails($request)->with(['property' => fn ($query) => $query
+            ->with([...Property::PUBLIC_CENTER_RELATIONS, ...Property::PUBLIC_DIAGNOSTIC_RELATIONS])])->findOrFail($listing);
         $usesSnapshot = $record->publication_status !== ListingStatus::Draft
             && ($record->submitted_at !== null || $record->published_at !== null);
         $images = $usesSnapshot ? $record->reviewedImages()->get() : collect();

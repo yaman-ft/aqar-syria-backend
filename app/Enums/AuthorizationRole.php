@@ -13,11 +13,6 @@ enum AuthorizationRole: string
 
     public const GUARD = 'web';
 
-    public static function registrationMap(): array
-    {
-        return ['seeker' => self::PropertySeeker, 'owner' => self::PropertyOwner];
-    }
-
     public static function userRoles(): array
     {
         return [self::PropertySeeker, self::PropertyOwner, self::WebsiteAdmin];
@@ -35,6 +30,10 @@ enum AuthorizationRole: string
 
     public function legacyApiName(): string
     {
-        return array_search($this, self::registrationMap(), true) ?: $this->value;
+        return match ($this) {
+            self::PropertySeeker => 'seeker',
+            self::PropertyOwner => 'owner',
+            default => $this->value,
+        };
     }
 }

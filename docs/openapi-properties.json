@@ -906,6 +906,7 @@
           "private_latitude",
           "private_longitude",
           "location_visibility",
+          "public_location_status",
           "availability_status",
           "attributes",
           "amenity_ids",
@@ -966,6 +967,18 @@
               "private",
               "approximate"
             ]
+          },
+          "public_location_status": {
+            "type": "string",
+            "enum": ["private", "resolved", "invalid_location_reference", "unsupported_location", "unconfirmed_or_inactive_location", "missing_trusted_center", "private_coordinate_collision"]
+          },
+          "public_latitude": {
+            "type": "string",
+            "description": "Approximate latitude as a two-decimal string. Present only with public_longitude when resolved."
+          },
+          "public_longitude": {
+            "type": "string",
+            "description": "Approximate longitude as a two-decimal string."
           },
           "availability_status": {
             "anyOf": [

@@ -62,7 +62,7 @@
       },
       "post": {
         "summary": "Submit an organization application",
-        "description": "A verified account may apply. The application starts pending and confers no membership or role.",
+        "description": "A verified account may apply, including a company registrant with no personal marketplace role. The application starts pending and confers no membership or role. A new submission after rejection keeps the previous decision in application history.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Csrf"

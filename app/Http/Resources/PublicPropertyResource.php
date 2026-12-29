@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources;
 
-use App\Enums\PropertyLocationVisibility;
 use App\Models\Property;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -33,18 +32,6 @@ class PublicPropertyResource extends JsonResource
 
     public static function locationFields(Property $property): array
     {
-        $center = $property->location_visibility === PropertyLocationVisibility::Approximate
-            ? $property->trustedPublicCenter ?? $property->publicCenterDistrict?->trustedCityCenter
-            : null;
-        if ($center === null || ($property->private_latitude !== null
-            && $center->public_center_latitude == $property->private_latitude
-            && $center->public_center_longitude == $property->private_longitude)) {
-            return [];
-        }
-
-        return [
-            'public_latitude' => $center->public_center_latitude,
-            'public_longitude' => $center->public_center_longitude,
-        ];
+        return $property->publicCoordinates();
     }
 }

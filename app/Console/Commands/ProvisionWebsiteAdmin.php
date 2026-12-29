@@ -52,7 +52,7 @@ class ProvisionWebsiteAdmin extends Command
             }
 
             if (PlatformIdentity::marketplaceAffiliation(User::query()->whereKey($id))->exists()) {
-                $this->error('Provision a dedicated account without marketplace roles or organization memberships.');
+                $this->error('Provision a dedicated account without marketplace registration, marketplace roles, or organization memberships.');
 
                 return self::FAILURE;
             }

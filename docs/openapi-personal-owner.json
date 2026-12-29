@@ -377,6 +377,9 @@
                             }
                           }
                         },
+                        "public_location_status": {
+                          "$ref": "openapi-properties.json#/components/schemas/ManagedProperty/properties/public_location_status"
+                        },
                         "public_latitude": {
                           "type": "string"
                         },
@@ -993,6 +996,15 @@
               "closed",
               "archived"
             ]
+          },
+          "public_location_status": {
+            "$ref": "openapi-properties.json#/components/schemas/ManagedProperty/properties/public_location_status"
+          },
+          "public_latitude": {
+            "$ref": "openapi-properties.json#/components/schemas/ManagedProperty/properties/public_latitude"
+          },
+          "public_longitude": {
+            "$ref": "openapi-properties.json#/components/schemas/ManagedProperty/properties/public_longitude"
           },
           "publicly_visible": {
             "type": "boolean"

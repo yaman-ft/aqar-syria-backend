@@ -9,6 +9,7 @@ use App\Http\Requests\SaveListingRequest;
 use App\Http\Resources\ListingResource;
 use App\Models\Listing;
 use App\Models\ListingRenewal;
+use App\Models\Property;
 use App\Policies\ListingPolicy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -49,7 +50,8 @@ class ListingController extends Controller
     {
         Gate::authorize('update', $listing);
 
-        return $this->resource($listing);
+        return $this->resource($listing->load(['property' => fn ($query) => $query
+            ->with([...Property::PUBLIC_CENTER_RELATIONS, ...Property::PUBLIC_DIAGNOSTIC_RELATIONS])]));
     }
 
     public function update(SaveListingRequest $request, Listing $listing, ManageListing $action): JsonResponse
