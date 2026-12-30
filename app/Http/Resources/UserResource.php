@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Authorization\RoleAuthorization;
+use App\Enums\AccountCategory;
 use App\Enums\AuthorizationPermission;
 use App\Enums\AuthorizationRole;
 use App\Enums\OrganizationStatus;
@@ -33,7 +34,13 @@ class UserResource extends JsonResource
                 'roles' => $membership->roles->where('guard_name', AuthorizationRole::GUARD)->pluck('name')->values(),
             ])->all() : [];
         $capabilities = $verified ? $this->capabilities($memberships !== []) : [];
-        $workspaces = array_values(array_intersect($capabilities, ['seeker_workspace', 'owner_workspace', 'organization_workspace']));
+        $workspaces = array_values(array_intersect($capabilities, match ($user->accountCategory()) {
+            AccountCategory::Seeker => ['seeker_workspace'],
+            AccountCategory::Owner => ['owner_workspace'],
+            AccountCategory::Company => ['company_onboarding', 'organization_workspace'],
+            AccountCategory::Employee, AccountCategory::Developer => ['organization_workspace'],
+            default => [],
+        }));
         if ($verified && $user->registration_intent === RegistrationIntent::Company
             && ($application === null || in_array($application->status, [OrganizationStatus::Pending->value, OrganizationStatus::Rejected->value], true))) {
             $workspaces[] = 'company_onboarding';
@@ -48,6 +55,8 @@ class UserResource extends JsonResource
             'status' => $this->status,
             'email_verified_at' => $this->email_verified_at,
             'registration_intent' => $this->registration_intent?->value,
+            'account_category' => $user->accountCategory()?->value,
+            'account_state' => $user->hasAccountConflict() ? 'legacy_conflict' : ($user->isActive() ? 'active' : 'inactive'),
             'organization_application' => $application === null ? null : [
                 'id' => $application->id,
                 'status' => $application->status,
@@ -57,8 +66,8 @@ class UserResource extends JsonResource
             'organization_memberships' => $memberships,
             'account_capabilities' => [
                 'manage_profile' => $user->isActive(),
-                'submit_organization_application' => $verified,
-                'view_organization_applications' => $verified,
+                'submit_organization_application' => $verified && $user->accountCategory() === AccountCategory::Company && ! $user->hasAccountConflict(),
+                'view_organization_applications' => $verified && $user->accountCategory() === AccountCategory::Company && ! $user->hasAccountConflict(),
                 'manage_notifications' => $verified,
             ],
             'roles' => $this->whenLoaded('roles', fn () => $this->roles->pluck('name')

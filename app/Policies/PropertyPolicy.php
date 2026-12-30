@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Authorization\AccountCompatibility;
 use App\Authorization\RoleAuthorization;
 use App\Enums\AuthorizationPermission as Permission;
 use App\Enums\AuthorizationRole as Role;
@@ -142,7 +143,8 @@ class PropertyPolicy
 
     private function membership(User $user, Organization $organization): ?OrganizationMember
     {
-        if (! $user->isActive() || ! $user->hasVerifiedEmail() || $organization->status !== Organization::ACTIVE) {
+        if (! AccountCompatibility::canUseOrganization($user)
+            || ! $user->isActive() || ! $user->hasVerifiedEmail() || $organization->status !== Organization::ACTIVE) {
             return null;
         }
 
@@ -152,7 +154,8 @@ class PropertyPolicy
 
     private function personalPermission(User $user): bool
     {
-        return $user->isActive() && $user->hasVerifiedEmail()
+        return AccountCompatibility::canCreatePersonalResources($user)
+            && $user->isActive() && $user->hasVerifiedEmail()
             && RoleAuthorization::allows($user, Permission::UpdateOwnProperty, Role::PropertyOwner);
     }
 

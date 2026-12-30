@@ -73,7 +73,12 @@
                 "country",
                 "governorate",
                 "city",
-                "district"
+                "district",
+                "subdistrict",
+                "town",
+                "village",
+                "neighborhood",
+                "locality"
               ]
             }
           },
@@ -361,7 +366,12 @@
               "country",
               "governorate",
               "city",
-              "district"
+              "district",
+              "subdistrict",
+              "town",
+              "village",
+              "neighborhood",
+              "locality"
             ]
           },
           "requires_client_confirmation": {

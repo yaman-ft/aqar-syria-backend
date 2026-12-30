@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Authorization\AccountCompatibility;
 use App\Authorization\RoleAuthorization;
 use App\Enums\AuthorizationPermission;
 use App\Enums\AuthorizationRole;
@@ -51,7 +52,8 @@ class OrganizationPolicy
 
     private function activeMembership(User $user, Organization $organization): ?OrganizationMember
     {
-        if (! $user->isActive() || ! $user->hasVerifiedEmail() || $organization->status !== Organization::ACTIVE) {
+        if (! AccountCompatibility::canUseOrganization($user)
+            || ! $user->isActive() || ! $user->hasVerifiedEmail() || $organization->status !== Organization::ACTIVE) {
             return null;
         }
 

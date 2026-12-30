@@ -27,7 +27,7 @@ class OrganizationsTest extends TestCase
     public function test_application_is_private_and_approval_grants_only_membership_privileges(): void
     {
         $this->seed([AuthorizationSeeder::class, ReferenceDataSeeder::class]);
-        $applicant = User::factory()->create();
+        $applicant = User::factory()->create(['registration_intent' => 'company', 'account_category' => 'company']);
         $reviewer = User::factory()->create();
         $reviewer->assignRole(AuthorizationRole::WebsiteAdmin);
         $locationId = Location::where('code', 'sy-damascus-city')->sole()->id;
@@ -83,7 +83,7 @@ class OrganizationsTest extends TestCase
     public function test_developer_founder_cannot_approve_their_own_application(): void
     {
         $this->seed(AuthorizationSeeder::class);
-        $founder = User::factory()->create();
+        $founder = User::factory()->create(['registration_intent' => 'company', 'account_category' => 'company']);
         $reviewer = User::factory()->create();
         $reviewer->assignRole(AuthorizationRole::WebsiteAdmin);
 
@@ -109,7 +109,7 @@ class OrganizationsTest extends TestCase
     public function test_rejected_application_has_no_members_and_legacy_pending_record_is_not_reviewable(): void
     {
         $this->seed(AuthorizationSeeder::class);
-        $applicant = User::factory()->create();
+        $applicant = User::factory()->create(['registration_intent' => 'company', 'account_category' => 'company']);
         $reviewer = User::factory()->create();
         $reviewer->assignRole(AuthorizationRole::WebsiteAdmin);
         $legacy = Organization::create([

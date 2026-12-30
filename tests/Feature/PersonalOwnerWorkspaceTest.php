@@ -47,20 +47,21 @@ class PersonalOwnerWorkspaceTest extends TestCase
         $owner = $this->owner();
         $owner->assignRole(AuthorizationRole::PropertySeeker);
         $other = $this->owner();
+        $company = User::factory()->create(['registration_intent' => 'company', 'account_category' => 'company']);
         $personal = Property::factory()->for($owner, 'owner')->create(['owner_user_id' => $owner->id, 'availability_status' => 'available']);
         $foreign = Property::factory()->for($other, 'owner')->create(['owner_user_id' => $other->id, 'availability_status' => 'available']);
         $organization = Organization::create([
-            'created_by' => $owner->id, 'organization_type' => 'company', 'name_ar' => 'Tenant',
+            'created_by' => $company->id, 'organization_type' => 'company', 'name_ar' => 'Tenant',
             'slug' => 'phase16-tenant', 'status' => 'active',
         ]);
-        $membership = $organization->memberships()->create(['user_id' => $owner->id, 'membership_status' => 'active']);
+        $membership = $organization->memberships()->create(['user_id' => $company->id, 'membership_status' => 'active']);
         $membership->assignRole(AuthorizationRole::CompanyAdmin);
-        $organizational = Property::factory()->for($owner, 'owner')->create([
+        $organizational = Property::factory()->for($company, 'owner')->create([
             'organization_id' => $organization->id, 'availability_status' => 'available',
         ]);
         $personalListing = $this->listing($owner, $personal);
         $foreignListing = $this->listing($other, $foreign);
-        $orgListing = $this->listing($owner, $organizational);
+        $orgListing = $this->listing($company, $organizational);
         $reviewer = User::factory()->create();
         $published = now('UTC')->subHours(361);
         foreach ([$personalListing, $foreignListing, $orgListing] as $listing) {

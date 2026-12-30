@@ -2,7 +2,9 @@
 
 namespace App\Actions;
 
+use App\Authorization\AccountCompatibility;
 use App\Authorization\RoleAuthorization;
+use App\Enums\AccountCategory;
 use App\Enums\AuthorizationPermission;
 use App\Enums\AuthorizationRole;
 use App\Enums\InvitationStatus;
@@ -23,6 +25,8 @@ class ManageOrganization
 {
     public function apply(User $applicant, array $profile): Organization
     {
+        abort_unless(AccountCompatibility::canApplyForOrganization($applicant), 403, 'Only company accounts can apply for an organization.');
+
         $slug = Str::limit(Str::slug($profile['name_en']), 100, '') ?: 'organization';
         $organization = new Organization([
             ...Arr::only($profile, [...Organization::EDITABLE_PROFILE_FIELDS, 'registration_number', 'license_number']),
@@ -64,6 +68,7 @@ class ManageOrganization
                 $membership->assignRole(AuthorizationRole::CompanyAdmin);
 
                 if ($organization->organization_type === OrganizationType::Developer->value) {
+                    $applicant->forceFill(['account_category' => AccountCategory::Developer])->save();
                     $membership->assignRole(AuthorizationRole::Developer);
                 }
             }

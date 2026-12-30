@@ -31,7 +31,7 @@ class OrganizationInvitationsTest extends TestCase
     {
         $this->seed(AuthorizationSeeder::class);
         $admin = User::factory()->create();
-        $invitee = User::factory()->create(['email' => 'invitee@example.test']);
+        $invitee = User::factory()->create(['email' => 'invitee@example.test', 'account_category' => 'employee']);
         $other = User::factory()->create();
         $organization = $this->organization($admin);
 
@@ -60,7 +60,7 @@ class OrganizationInvitationsTest extends TestCase
         $this->seed(AuthorizationSeeder::class);
         $this->freezeSecond();
         $admin = User::factory()->create();
-        $invitee = User::factory()->create();
+        $invitee = User::factory()->create(['account_category' => 'employee']);
         $organization = $this->organization($admin);
 
         $firstToken = $this->issue($admin, $organization, $invitee->email);
@@ -81,7 +81,7 @@ class OrganizationInvitationsTest extends TestCase
     {
         $this->seed(AuthorizationSeeder::class);
         $admin = User::factory()->create();
-        $recipient = User::factory()->create();
+        $recipient = User::factory()->create(['account_category' => 'employee']);
         $organization = $this->organization($admin);
         $token = $this->issue($admin, $organization, $recipient->email);
 
@@ -98,7 +98,7 @@ class OrganizationInvitationsTest extends TestCase
     {
         $this->seed(AuthorizationSeeder::class);
         $admin = User::factory()->create();
-        $recipient = User::factory()->unverified()->create();
+        $recipient = User::factory()->unverified()->create(['account_category' => 'employee']);
         $organization = $this->organization($admin);
         $token = $this->issue($admin, $organization, $recipient->email);
 
@@ -139,7 +139,7 @@ class OrganizationInvitationsTest extends TestCase
     {
         $this->seed(AuthorizationSeeder::class);
         $admin = User::factory()->create();
-        $recipient = User::factory()->create();
+        $recipient = User::factory()->create(['account_category' => 'employee']);
         $organization = $this->organization($admin);
         $cancel = true;
         $original = null;
@@ -170,7 +170,7 @@ class OrganizationInvitationsTest extends TestCase
         $this->seed(AuthorizationSeeder::class);
         $issuer = User::factory()->create();
         $otherAdmin = User::factory()->create();
-        $recipient = User::factory()->create();
+        $recipient = User::factory()->create(['account_category' => 'employee']);
         $organization = $this->organization($issuer);
         $member = $organization->memberships()->sole();
         $organization->memberships()->create(['user_id' => $otherAdmin->id])->assignRole(AuthorizationRole::CompanyAdmin);

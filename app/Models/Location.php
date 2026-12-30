@@ -39,7 +39,7 @@ class Location extends ReferenceEntry
             ->whereNotNull('location_type')
             ->whereHas('country', fn (Builder $country) => $country->active());
 
-        foreach (['parent', 'parent.parent', 'parent.parent.parent'] as $ancestors) {
+        foreach (['parent', 'parent.parent', 'parent.parent.parent', 'parent.parent.parent.parent'] as $ancestors) {
             $query->whereDoesntHave($ancestors, fn (Builder $ancestor) => $ancestor->where('is_active', false));
         }
     }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\ManageOrganization;
+use App\Authorization\AccountCompatibility;
 use App\Enums\OrganizationStatus;
 use App\Http\Requests\ReviewOrganizationApplicationRequest;
 use App\Http\Requests\StoreOrganizationApplicationRequest;
@@ -17,6 +18,8 @@ class OrganizationApplicationController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
+        abort_unless(AccountCompatibility::canApplyForOrganization($request->user()), 403);
+
         return OrganizationApplicationResource::collection(Organization::whereNotNull('application_submitted_at')
             ->whereBelongsTo($request->user(), 'creator')->latest('id')->paginate(25));
     }

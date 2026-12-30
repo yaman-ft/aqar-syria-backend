@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\AccountCategory;
 use App\Enums\AuthorizationPermission;
+use App\Enums\AuthorizationRole;
 use App\Enums\RegistrationIntent;
 use App\Policies\TrustPolicy;
 use Database\Factories\UserFactory;
@@ -41,6 +43,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'last_login_at' => 'datetime',
             'password' => 'hashed',
             'registration_intent' => RegistrationIntent::class,
+            'account_category' => AccountCategory::class,
         ];
     }
 
@@ -57,6 +60,57 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     public function isActive(): bool
     {
         return $this->status === self::ACTIVE && ! $this->trashed();
+    }
+
+    public function accountCategory(): ?AccountCategory
+    {
+        if ($this->account_category instanceof AccountCategory) {
+            return $this->account_category;
+        }
+
+        if ($this->registration_intent === RegistrationIntent::Owner || $this->hasRole(AuthorizationRole::PropertyOwner->value, AuthorizationRole::GUARD)) {
+            return AccountCategory::Owner;
+        }
+        if ($this->registration_intent === RegistrationIntent::Seeker || $this->hasRole(AuthorizationRole::PropertySeeker->value, AuthorizationRole::GUARD)) {
+            return AccountCategory::Seeker;
+        }
+        if ($this->registration_intent === RegistrationIntent::Company) {
+            return $this->hasRole(AuthorizationRole::CompanyEmployee->value, AuthorizationRole::GUARD)
+                ? AccountCategory::Employee : AccountCategory::Company;
+        }
+        if ($this->hasRole(AuthorizationRole::WebsiteAdmin->value, AuthorizationRole::GUARD)) {
+            return AccountCategory::WebsiteAdmin;
+        }
+        if (OrganizationMember::whereBelongsTo($this)->whereHas('roles', fn ($roles) => $roles
+            ->where('name', AuthorizationRole::CompanyEmployee->value)->where('guard_name', AuthorizationRole::GUARD))->exists()) {
+            return AccountCategory::Employee;
+        }
+        if (OrganizationMember::whereBelongsTo($this)->whereHas('roles', fn ($roles) => $roles
+            ->where('name', AuthorizationRole::Developer->value)->where('guard_name', AuthorizationRole::GUARD))->exists()) {
+            return AccountCategory::Developer;
+        }
+        if (OrganizationMember::whereBelongsTo($this)->whereHas('roles', fn ($roles) => $roles
+            ->where('name', AuthorizationRole::CompanyAdmin->value)->where('guard_name', AuthorizationRole::GUARD))->exists()) {
+            return AccountCategory::Company;
+        }
+
+        return null;
+    }
+
+    public function hasAccountConflict(): bool
+    {
+        $category = $this->accountCategory();
+        $hasMembership = $this->organizations()->exists();
+        $hasPersonalRole = $this->hasAnyRole([
+            AuthorizationRole::PropertySeeker->value,
+            AuthorizationRole::PropertyOwner->value,
+        ], AuthorizationRole::GUARD);
+
+        return match ($category) {
+            AccountCategory::Seeker, AccountCategory::Owner, AccountCategory::WebsiteAdmin => $hasMembership,
+            AccountCategory::Employee, AccountCategory::Company, AccountCategory::Developer => $hasPersonalRole,
+            default => $hasMembership && ($hasPersonalRole || $this->hasRole(AuthorizationRole::WebsiteAdmin->value, AuthorizationRole::GUARD)),
+        };
     }
 
     #[Scope]

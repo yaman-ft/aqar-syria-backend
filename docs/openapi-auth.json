@@ -149,6 +149,30 @@
         }
       }
     },
+    "/api/v1/employee-invitations/inspect": {
+      "post": {
+        "summary": "Inspect a delivered employee invitation",
+        "security": [],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["token"], "properties": {"token": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}}}}},
+        "responses": {"200": {"description": "Invitation details without the raw token"}, "409": {"description": "Expired, revoked, undelivered or accepted invitation"}, "422": {"description": "Invalid token format"}}
+      }
+    },
+    "/api/v1/employee-invitations/register": {
+      "post": {
+        "summary": "Register an independent employee from an invitation",
+        "security": [],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["token", "first_name", "last_name", "password", "password_confirmation"], "properties": {"token": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "first_name": {"type": "string"}, "last_name": {"type": "string"}, "phone": {"type": ["string", "null"]}, "password": {"type": "string", "format": "password"}, "password_confirmation": {"type": "string", "format": "password"}}, "additionalProperties": false}}}},
+        "responses": {"201": {"description": "Employee created, authenticated and awaiting signed email verification"}, "409": {"description": "Invitation unavailable or concurrent/duplicate acceptance"}, "422": {"description": "Invalid registration or incompatible existing email"}}
+      }
+    },
+    "/api/v1/employee-invitations/decline": {
+      "post": {
+        "summary": "Decline a delivered employee invitation",
+        "security": [],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["token"], "properties": {"token": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}}}}},
+        "responses": {"200": {"description": "Invitation marked rejected without creating an account"}, "409": {"description": "Invitation unavailable"}, "422": {"description": "Invalid token format"}}
+      }
+    },
     "/api/v1/login": {
       "post": {
         "summary": "Sign in and rotate the session",
@@ -944,6 +968,16 @@
             "type": ["string", "null"],
             "enum": ["seeker", "owner", "company", null],
             "description": "Null for accounts with no recorded registration intent."
+          },
+          "account_category": {
+            "type": ["string", "null"],
+            "enum": ["seeker", "owner", "company", "employee", "developer", "website_admin", null],
+            "readOnly": true
+          },
+          "account_state": {
+            "type": "string",
+            "enum": ["active", "inactive", "legacy_conflict"],
+            "readOnly": true
           },
           "organization_application": {
             "type": ["object", "null"],

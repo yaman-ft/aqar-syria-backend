@@ -172,6 +172,8 @@ class FavoritesAndContactsTest extends TestCase
             'created_by' => $this->owner->id, 'slug' => 'workspace-test', 'name_ar' => 'Workspace',
             'organization_type' => 'agency', 'status' => 'active',
         ]);
+        $this->owner->removeRole(AuthorizationRole::PropertyOwner);
+        $this->owner->forceFill(['account_category' => 'company', 'registration_intent' => 'company'])->save();
         $organization->memberships()->create([
             'user_id' => $this->owner->id, 'membership_status' => 'active',
         ])->assignRole(AuthorizationRole::CompanyAdmin);

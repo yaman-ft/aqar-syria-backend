@@ -110,6 +110,9 @@ Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
         Route::post('login', [AuthController::class, 'login'])->middleware(['throttle:auth', PrivateResponse::class]);
         Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:password-reset');
         Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:password-reset');
+        Route::post('employee-invitations/inspect', [OrganizationInvitationController::class, 'inspect'])->middleware('throttle:organization-invite-response');
+        Route::post('employee-invitations/register', [OrganizationInvitationController::class, 'register'])->middleware('throttle:auth');
+        Route::post('employee-invitations/decline', [OrganizationInvitationController::class, 'decline'])->middleware('throttle:organization-invite-response');
     });
 
     Route::get('email/verify/{id}/{hash}', [AuthController::class, 'verify'])

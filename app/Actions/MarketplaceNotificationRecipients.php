@@ -13,6 +13,7 @@ use App\Policies\ContactRequestPolicy;
 use App\Policies\ListingPolicy;
 use App\Policies\TrustPolicy;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class MarketplaceNotificationRecipients
@@ -44,7 +45,7 @@ class MarketplaceNotificationRecipients
             foreach ($record ? $users->whereKey($record->submitter_id)->cursor() : [] as $user) {
                 try {
                     $action->authorizeRead($user, $record);
-                } catch (HttpException|\Illuminate\Database\Eloquent\ModelNotFoundException) {
+                } catch (HttpException|ModelNotFoundException) {
                     continue;
                 }
                 yield $user;
@@ -63,6 +64,34 @@ class MarketplaceNotificationRecipients
         if ($event->type === 'contact') {
             $contact = ContactRequest::query()->find($id);
             if (! $contact) {
+                return;
+            }
+            if ($event->recipient_user_id !== null) {
+                $recipient = $users->whereKey($event->recipient_user_id)->first();
+                if (! $recipient) {
+                    return;
+                }
+                if (in_array($event->transition, ['sent', 'approved', 'rejected', 'revoked', 'contacted', 'closed'], true)) {
+                    if ((int) $contact->seeker_id === (int) $recipient->id && app(ContactRequestPolicy::class)->seeker($recipient)) {
+                        yield $recipient;
+                    }
+
+                    return;
+                }
+                if (str_ends_with($event->transition, '_confirmed')
+                    && app(ContactRequestPolicy::class)->advertiserRequests($recipient)->whereKey($id)->exists()) {
+                    yield $recipient;
+                }
+
+                return;
+            }
+            if ($event->transition === 'sent') {
+                foreach ($users->whereKey($contact->seeker_id)->cursor() as $user) {
+                    if (app(ContactRequestPolicy::class)->seeker($user)) {
+                        yield $user;
+                    }
+                }
+
                 return;
             }
             if ($event->transition !== 'created') {

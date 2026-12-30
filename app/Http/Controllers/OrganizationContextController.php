@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Authorization\AccountCompatibility;
 use App\Http\Resources\OrganizationMemberResource;
 use App\Http\Resources\PublicOrganizationResource;
 use App\Models\Organization;
@@ -16,6 +17,7 @@ class OrganizationContextController extends Controller
 
     public function show(Request $request): JsonResponse
     {
+        abort_unless(AccountCompatibility::canUseOrganization($request->user()), 403);
         $selection = $request->session()->get(self::SESSION_KEY);
         if (($selection['user_id'] ?? null) !== $request->user()->getKey()) {
             $request->session()->forget(self::SESSION_KEY);
@@ -37,6 +39,7 @@ class OrganizationContextController extends Controller
 
     public function select(Request $request, Organization $organization): JsonResponse
     {
+        abort_unless(AccountCompatibility::canUseOrganization($request->user()), 403);
         $visible = Organization::visibleTo($request->user())->findOrFail($organization->id);
         $membership = $this->membership($request, $visible);
         abort_if($membership === null, 404);

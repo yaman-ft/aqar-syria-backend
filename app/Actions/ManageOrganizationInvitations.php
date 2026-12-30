@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Authorization\AccountCompatibility;
 use App\Enums\AuthorizationRole;
 use App\Enums\InvitationStatus;
 use App\Enums\MembershipStatus;
@@ -31,6 +32,10 @@ class ManageOrganizationInvitations
             $locked = Organization::lockForUpdate()->findOrFail($organization->id);
             Gate::forUser($actor)->authorize('manageMembers', $locked);
             $inviter = $locked->memberships()->whereBelongsTo($actor)->sole();
+
+            $existing = User::findByNormalizedEmail($email);
+            abort_if($existing !== null && ! AccountCompatibility::invitationEligible($existing), 409,
+                'This email belongs to an incompatible account.');
 
             abort_if($locked->memberships()->whereHas('user', fn (Builder $user) => $user->emailMatches($email))->exists(),
                 409, 'This email already belongs to a member of the organization.');
@@ -67,12 +72,14 @@ class ManageOrganizationInvitations
             $organization = Organization::where('status', Organization::ACTIVE)->lockForUpdate()->findOrFail($organizationId);
             $invitation = $organization->invitations()->where('token_hash', $hash)->lockForUpdate()->firstOrFail();
             $account = User::lockForUpdate()->findOrFail($recipient->id);
-
-            abort_unless($account->isActive() && $account->hasVerifiedEmail(), 403);
-            abort_if($account->hasRole(AuthorizationRole::WebsiteAdmin), 403);
             $intended = User::findByNormalizedEmail($invitation->email);
             abort_unless($intended?->is($account), 404);
 
+            abort_unless($account->isActive() && $account->hasVerifiedEmail(), 403);
+            abort_if($account->hasRole(AuthorizationRole::WebsiteAdmin), 403);
+            abort_unless(AccountCompatibility::invitationEligible($account), 409,
+                'Use the dedicated employee registration flow for this invitation.');
+            abort_if($account->organizations()->exists(), 409, 'This employee already has an organization membership.');
             abort_unless($invitation->status === InvitationStatus::Pending
                 && $invitation->delivery_confirmed_at !== null && $invitation->expires_at->isFuture(),
                 409, 'This invitation has expired or has already been used.');
@@ -95,6 +102,28 @@ class ManageOrganizationInvitations
                 'status' => $accept ? InvitationStatus::Accepted : InvitationStatus::Rejected,
                 'responded_at' => now(),
                 'responded_by' => $account->id,
+            ])->save();
+
+            return $invitation;
+        });
+    }
+
+    public function decline(#[\SensitiveParameter] string $token): OrganizationInvitation
+    {
+        $hash = hash('sha256', $token);
+        $organizationId = OrganizationInvitation::where('token_hash', $hash)->value('organization_id');
+        abort_if($organizationId === null, 404);
+
+        return DB::transaction(function () use ($organizationId, $hash): OrganizationInvitation {
+            $organization = Organization::where('status', Organization::ACTIVE)->lockForUpdate()->findOrFail($organizationId);
+            $invitation = $organization->invitations()->where('token_hash', $hash)->lockForUpdate()->firstOrFail();
+            abort_unless($invitation->status === InvitationStatus::Pending
+                && $invitation->delivery_confirmed_at !== null && $invitation->expires_at->isFuture(),
+                409, 'This invitation has expired or has already been used.');
+
+            $invitation->forceFill([
+                'status' => InvitationStatus::Rejected,
+                'responded_at' => now(),
             ])->save();
 
             return $invitation;

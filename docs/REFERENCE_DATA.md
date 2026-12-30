@@ -6,7 +6,7 @@ The existing locations table remains the only location table. Its primary key an
 
 The three legacy profile reference columns are unconstrained numeric placeholders. The migration renames them with a legacy_ prefix and creates nullable references under the original names. A residence uses the existing location UUID, while country and currency use bigint catalog IDs. Preserve unresolved values for a later explicit mapping. Numeric values do not establish a relationship to new seed IDs.
 
-The seeder is explicit and preserves existing catalog edits on repeat runs. Seeded Syrian geography and legal ownership labels are provisional and carry requires_client_confirmation. Phase 14.6 seeds all 14 Syrian governorate roots under the SY country. Only Damascus includes sample descendants. Existing canonical IDs, catalog edits and the linked legacy district are preserved. Obtain client confirmation on labels, geographic coverage and catalog rules before production selection.
+The seeder is explicit and preserves existing catalog edits on repeat runs. The forward geography import uses the pinned OpenSyria/OCHA release for 14 governorates, 62 districts, 272 subdistricts and released populated places. Existing canonical IDs, catalog edits and the linked legacy district are preserved. Populated places remain `locality` when the source does not provide a defensible city/town/village/neighborhood classification. Obtain client confirmation on labels, geographic coverage and catalog rules before production selection.
 
 Before rollout, rehearse on an isolated copy, compare existing property UUID relationships and profile legacy values, and review unclassified locations and unresolved profile references. Use a forward migration to reconcile verified mappings. The reconciliation migration is forward-only because reversing a populated hierarchy or canonical profile references can lose data.
 
@@ -15,6 +15,8 @@ Before rollout, rehearse on an isolated copy, compare existing property UUID rel
 ```sh
 php artisan migrate
 php artisan db:seed --class=ReferenceDataSeeder
+php artisan geography:import-reference
+php artisan geography:import-reference --apply
 ```
 
 The [OpenAPI document](openapi-reference-data.json) describes the six public endpoints and their JSON contracts. The location endpoint supports pagination and filters for country, immediate parent and level. Start a cascading selector with `?type=country`, then use `?parent_id=<uuid>` for each next level. Inactive locations, branches and countries are omitted. Legacy property filters retain their existing exact-location semantics.
@@ -99,4 +101,4 @@ erDiagram
     }
 ```
 
-The location parent foreign key includes country and parent level. The level checks enforce country → governorate → city → district. Each country can have one root. Legacy unclassified rows have nullable reference fields. Options are unique per attribute and pivot assignments are unique per type and attribute. Numeric bounds must be ordered.
+The location parent foreign key includes country and parent level. The level checks enforce country roots, governorates, districts, subdistricts and source-supported populated-place descendants while preserving the legacy city → district link. Each country can have one root. Legacy unclassified rows have nullable reference fields. Options are unique per attribute and pivot assignments are unique per type and attribute. Numeric bounds must be ordered.

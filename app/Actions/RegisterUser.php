@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Enums\AccountCategory;
 use App\Enums\AuthorizationRole;
 use App\Enums\RegistrationIntent;
 use App\Jobs\SendEmailVerification;
@@ -31,7 +32,10 @@ class RegisterUser
                 $data['name'] = trim($data['first_name'].' '.$data['last_name']);
                 $data['password'] = Hash::make($data['password']);
                 $user = new User(Arr::except($data, 'account_type'));
-                $user->forceFill(['registration_intent' => $intent])->save();
+                $user->forceFill([
+                    'registration_intent' => $intent,
+                    'account_category' => AccountCategory::from($intent->value),
+                ])->save();
                 $user->profile()->create();
                 if ($role = $intent->initialRole()) {
                     $user->assignRole(Role::firstOrCreate(['name' => $role->value, 'guard_name' => AuthorizationRole::GUARD]));

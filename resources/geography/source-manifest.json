@@ -1,0 +1,27 @@
+{
+  "syria": {
+    "dataset": "OpenSyria Data Geography",
+    "release": "v0.1.5",
+    "license": "CC BY 4.0 for the released dataset; see release-manifest.json for source-level attributions",
+    "release_manifest": "https://github.com/Open-Syria/data-geography/releases/download/v0.1.5/release-manifest.json",
+    "artifacts": {
+      "governorates": {"records": 14, "sha256": "e58913949fbf8d67b108a1e72effbc4627f79b5ae18e280462cb4da7aa58af39"},
+      "districts": {"records": 62, "sha256": "531b70de8928929ad808d5e5cef2c1b9846b4e1f9d06c0a898c33fd193ccbdc6"},
+      "subdistricts": {"records": 272, "sha256": "447c459b8a22e04d793de7b4768701b6bffd40e21ccde7c71c09cea13f422dd8"},
+      "localities": {"records": 7605, "sha256": "abc61439106226b3a50914e2e6674725d24869d4a5df3c15f25fa2ee135cc172"}
+    }
+  },
+  "countries": {
+    "dataset": "GeoNames countryInfo.txt",
+    "url": "https://download.geonames.org/export/dump/countryInfo.txt",
+    "license": "CC BY 4.0",
+    "note": "The file is maintained by GeoNames. Operators must retain the retrieval date and checksum for each production import. Arabic labels are resolved with the PHP ICU locale data and fall back to the source English label when unavailable."
+  },
+  "boundaries": {
+    "dataset": "geoBoundaries / UN Cartographic Section and UN OCHA Syria ADM1",
+    "url": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/SYR/ADM1/geoBoundaries-SYR-ADM1.geojson",
+    "license": "CC BY 3.0 IGO",
+    "local_file": "syria-adm1.geojson",
+    "coverage": "Governorate (ADM1) containment only; no city, district or neighborhood boundary is inferred."
+  }
+}

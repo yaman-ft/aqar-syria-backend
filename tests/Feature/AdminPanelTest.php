@@ -267,7 +267,7 @@ class AdminPanelTest extends TestCase
     public function test_application_approval_keeps_document_verification_separate(): void
     {
         $admin = $this->admin();
-        $applicant = User::factory()->create();
+        $applicant = User::factory()->create(['registration_intent' => 'company', 'account_category' => 'company']);
         $application = app(ManageOrganization::class)->apply($applicant, [
             'name_en' => 'Panel test agency', 'name_ar' => 'Panel test agency', 'organization_type' => 'agency',
         ]);

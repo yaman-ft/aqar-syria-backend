@@ -121,10 +121,12 @@ class TrustAndNotificationsTest extends TestCase
         $this->assertSame('active', $org->status);
         $manager->update(['membership_status' => 'suspended']);
         $this->actingAs($this->actor)->getJson(self::API."/verifications/$id/documents/$document->id")->assertNotFound();
-        $listing = $this->listing();
+        $personalOwner = User::factory()->create(['account_category' => 'owner']);
+        $personalOwner->assignRole(AuthorizationRole::PropertyOwner);
+        $listing = $this->listing(null, $personalOwner);
         $propertyUrl = self::API."/advertiser/properties/$listing->property_id/verifications";
         $this->actingAs($employee)->postJson($propertyUrl, ['documents' => [$this->image()]])->assertNotFound();
-        $this->actingAs($this->actor)->postJson($propertyUrl, ['documents' => [$this->image()]])->assertCreated();
+        $this->actingAs($personalOwner)->postJson($propertyUrl, ['documents' => [$this->image()]])->assertCreated();
         $this->assertSame('published', $listing->refresh()->publication_status->value);
     }
 
@@ -205,7 +207,7 @@ class TrustAndNotificationsTest extends TestCase
             'listing_id' => $listing->id, 'message' => 'Private details for advertiser', 'contact_method' => 'email', 'share_contact' => true,
         ])->assertCreated()->json('data.id');
         $member->update(['membership_status' => 'suspended']);
-        $event = DB::table('marketplace_notification_events')->sole();
+        $event = DB::table('marketplace_notification_events')->where('transition', 'created')->sole();
         app()->call([new DeliverMarketplaceEvent($event->id), 'handle']);
         $notice = DB::table('marketplace_notifications')->sole();
         $this->assertSame($this->actor->id, $notice->user_id);
@@ -222,6 +224,57 @@ class TrustAndNotificationsTest extends TestCase
         $fake = Notification::fake();
         app()->call([$job, 'handle']);
         $fake->assertSentTo($this->actor, MarketplaceUpdate::class);
+    }
+
+    public function test_contact_submission_and_decisions_notify_both_parties_with_safe_destinations(): void
+    {
+        $listing = $this->listing();
+        $listing->forceFill(['contact_whatsapp' => '+963 999 123 456'])->save();
+        $seeker = User::factory()->create();
+        $seeker->assignRole(AuthorizationRole::PropertySeeker);
+        $payload = ['listing_id' => $listing->id, 'message' => 'Please share more details.', 'contact_method' => 'email', 'share_contact' => true];
+
+        $id = $this->actingAs($seeker)->postJson(self::API.'/me/contact-requests', $payload)
+            ->assertCreated()->assertJsonPath('data.decision', 'pending')->json('data.id');
+        $events = DB::table('marketplace_notification_events')->where('subject_id', $id)->orderBy('id')->get();
+        $this->assertSame(['created', 'sent'], $events->pluck('transition')->all());
+        foreach ($events as $event) {
+            app()->call([new DeliverMarketplaceEvent($event->id), 'handle']);
+        }
+
+        $this->actingAs($seeker)->getJson(self::API.'/me/notifications')->assertOk()
+            ->assertJsonPath('data.0.transition', 'sent')
+            ->assertJsonPath('data.0.contact_request_id', $id)
+            ->assertJsonPath('data.0.authorized_destination', 'seeker_contact_request')
+            ->assertJsonPath('data.0.listing_title', $listing->title)
+            ->assertJsonMissingPath('data.0.shared_contact');
+        $this->actingAs($this->actor)->getJson(self::API.'/me/notifications')->assertOk()
+            ->assertJsonPath('data.0.transition', 'created')
+            ->assertJsonPath('data.0.contact_request_id', $id)
+            ->assertJsonPath('data.0.authorized_destination', 'advertiser_contact_request')
+            ->assertJsonPath('data.0.listing_title', $listing->title)
+            ->assertJsonMissingPath('data.0.shared_contact');
+
+        $this->actingAs($this->actor)->postJson(self::API."/advertiser/contact-requests/$id/decision", ['decision' => 'approved', 'consent' => true])->assertOk();
+        $approvalEvents = DB::table('marketplace_notification_events')->where('subject_id', $id)->where('id', '>', $events->last()->id)->orderBy('id')->get();
+        $this->assertSame(['approved', 'approved_confirmed'], $approvalEvents->pluck('transition')->all());
+        foreach ($approvalEvents as $event) {
+            app()->call([new DeliverMarketplaceEvent($event->id), 'handle']);
+        }
+        $this->actingAs($seeker)->getJson(self::API.'/me/notifications')->assertJsonPath('data.0.transition', 'approved');
+        $this->actingAs($this->actor)->getJson(self::API.'/me/notifications')->assertJsonPath('data.0.transition', 'approved_confirmed');
+
+        $this->actingAs($this->actor)->patchJson(self::API."/advertiser/contact-requests/$id/status", ['status' => 'closed'])->assertOk();
+        $this->actingAs($seeker)->postJson(self::API.'/me/contact-requests', $payload)->assertCreated();
+        $secondId = (int) DB::table('contact_requests')->where('seeker_id', $seeker->id)->latest('id')->value('id');
+        $this->actingAs($this->actor)->postJson(self::API."/advertiser/contact-requests/$secondId/decision", ['decision' => 'rejected'])->assertOk();
+        $rejectionEvents = DB::table('marketplace_notification_events')->where('subject_id', $secondId)->whereIn('transition', ['rejected', 'rejected_confirmed'])->orderBy('id')->get();
+        $this->assertSame(['rejected', 'rejected_confirmed'], $rejectionEvents->pluck('transition')->all());
+        foreach ($rejectionEvents as $event) {
+            app()->call([new DeliverMarketplaceEvent($event->id), 'handle']);
+        }
+        $this->actingAs($seeker)->getJson(self::API.'/me/notifications')->assertJsonPath('data.0.transition', 'rejected');
+        $this->actingAs($this->actor)->getJson(self::API.'/me/notifications')->assertJsonPath('data.0.transition', 'rejected_confirmed');
     }
 
     public function test_reminders_are_window_bound_and_expiration_is_once(): void
@@ -264,14 +317,15 @@ class TrustAndNotificationsTest extends TestCase
         $this->assertSame(1, DB::table('marketplace_notification_events')->where('type', 'listing_reminder')->where('transition', 'late')->count());
     }
 
-    private function listing(?Organization $organization = null): Listing
+    private function listing(?Organization $organization = null, ?User $actor = null): Listing
     {
-        $this->actor->assignRole(AuthorizationRole::PropertyOwner);
-        $property = Property::factory()->for($this->actor, 'owner')->create(['owner_user_id' => $organization ? null : $this->actor->id, 'organization_id' => $organization?->id, 'availability_status' => 'available']);
+        $actor ??= $this->actor;
+        $actor->assignRole(AuthorizationRole::PropertyOwner);
+        $property = Property::factory()->for($actor, 'owner')->create(['owner_user_id' => $organization ? null : $actor->id, 'organization_id' => $organization?->id, 'availability_status' => 'available']);
         $published = now('UTC');
 
         return Listing::query()->forceCreate([
-            'property_id' => $property->id, 'created_by' => $this->actor->id, 'organization_id' => $organization?->id, 'title' => 'Reviewed home', 'description' => 'Reviewed',
+            'property_id' => $property->id, 'created_by' => $actor->id, 'organization_id' => $organization?->id, 'title' => 'Reviewed home', 'description' => 'Reviewed',
             'slug' => fake()->uuid(), 'purpose' => 'sale', 'price' => '1000.00', 'advertiser_relationship' => 'owner',
             'currency_id' => Currency::firstOrFail()->id, 'publication_status' => 'published', 'approved_by' => $this->admin->id,
             'published_at' => $published, 'approved_at' => $published, 'expires_at' => $published->copy()->addHours(360),

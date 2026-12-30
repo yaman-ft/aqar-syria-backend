@@ -97,7 +97,7 @@ class CompanyRegistrationTest extends TestCase
 
     }
 
-    public function test_legacy_owner_keeps_their_personal_and_invited_employee_workspaces(): void
+    public function test_legacy_mixed_owner_is_reported_and_cannot_use_an_organization_workspace(): void
     {
         $this->seed(AuthorizationSeeder::class);
         $this->withHeader('Origin', 'http://localhost');
@@ -114,7 +114,8 @@ class CompanyRegistrationTest extends TestCase
         $this->actingAs($legacy, 'web')->getJson('/api/v1/me')->assertOk()
             ->assertJsonPath('data.registration_intent', null)
             ->assertJsonPath('data.authorization_roles', ['property_owner'])
-            ->assertJsonPath('data.available_workspaces', ['owner_workspace', 'organization_workspace'])
+            ->assertJsonPath('data.available_workspaces', ['owner_workspace'])
+            ->assertJsonPath('data.account_state', 'legacy_conflict')
             ->assertJsonPath('data.organization_memberships.0.roles', ['company_employee']);
     }
 }

@@ -48,6 +48,7 @@ class ManageContactRequest
             $contact->statusChanges()->create(['actor_id' => $seeker->id, 'to_status' => ContactRequestStatus::New->value]);
 
             RecordMarketplaceNotification::record('contact', $contact->id, 'created');
+            RecordMarketplaceNotification::record('contact', $contact->id, 'sent', recipientUserId: $seeker->id);
 
             return $contact;
         }, attempts: 3);
@@ -77,6 +78,7 @@ class ManageContactRequest
             }
             $contact->forceFill($fields)->save();
             RecordMarketplaceNotification::record('contact', $contact->id, $decision);
+            RecordMarketplaceNotification::record('contact', $contact->id, $decision.'_confirmed', recipientUserId: $actor->id);
         });
     }
 

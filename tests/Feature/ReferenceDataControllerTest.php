@@ -80,7 +80,7 @@ class ReferenceDataControllerTest extends TestCase
 
     public function test_invalid_location_filters_return_422(): void
     {
-        $this->getJson('/api/v1/locations?country_id=0&parent_id=not-a-uuid&type=town&page=0&per_page=101')
+        $this->getJson('/api/v1/locations?country_id=0&parent_id=not-a-uuid&type=unknown&page=0&per_page=101')
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['country_id', 'parent_id', 'type', 'page', 'per_page']);
     }

@@ -68,3 +68,5 @@ Phase 12 adds the [platform administration panel](docs/admin-panel.md) for exist
 Phase 14.5 separates marketplace and platform sessions, documents protected route families and limits global administrator provisioning. See [the authorization recovery checkpoint](docs/phase-14-5-authorization.md).
 
 Phase 17.3 adds scoped organization reads and a contact decision workflow. See [the partial acceptance report](docs/phase-17-3-backend.md).
+
+Phase 17.5 adds recipient-targeted contact notifications and shared frontend action feedback. See [contact notifications](docs/phase-17-5-contact-notifications.md).

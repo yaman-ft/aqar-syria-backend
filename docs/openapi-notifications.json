@@ -354,6 +354,39 @@
               "null"
             ],
             "description": "Contact request identifier for a creation event addressed to this personal recipient."
+          },
+          "contact_request_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Authorized contact request identifier for contact notifications."
+          },
+          "listing_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Authorized listing identifier related to the contact request."
+          },
+          "listing_title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Public listing title when the listing remains publicly visible."
+          },
+          "authorized_destination": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "seeker_contact_request",
+              "advertiser_contact_request",
+              null
+            ],
+            "description": "Safe destination family selected after current authorization checks."
           }
         },
         "required": [
