@@ -17,8 +17,20 @@ return new class extends Migration
         // SQLite rebuilds the table for change(), removing the old inline enum check.
         // Drop the legacy partial index before the rebuild so it cannot be copied as a full unique index.
         DB::statement('DROP INDEX IF EXISTS locations_country_root');
+        if (DB::getDriverName() === 'pgsql') {
+            // PostgreSQL cannot change a column while its inline enum check is still attached.
+            // The hierarchy constraint is recreated below after the type has been widened.
+            DB::statement('ALTER TABLE locations DROP CONSTRAINT IF EXISTS locations_location_type_check');
+        }
         Schema::table('locations', function (Blueprint $table): void {
-            $table->enum('location_type', self::TYPES)->nullable()->change();
+            // Laravel's PostgreSQL grammar cannot emit a valid CHECK clause while
+            // changing an enum column. Use varchar on PostgreSQL and recreate the
+            // complete hierarchy constraint below.
+            if (DB::getDriverName() === 'pgsql') {
+                $table->string('location_type', 32)->nullable()->change();
+            } else {
+                $table->enum('location_type', self::TYPES)->nullable()->change();
+            }
             $table->string('parent_location_type', 32)->nullable()->change();
         });
 

@@ -8,6 +8,8 @@ Phase 16.2 extends the existing Filament administration panel with [record detai
 
 The [Phase 17 checkpoint](docs/phase-17-backend.md) covers the [public location contract](docs/public-location-contract.md) and tracks the remaining consent and organization work.
 
+The disposable development preview workflow is documented in [client preview environment](docs/client-preview-environment.md). It is not production deployment.
+
 Phase 17.2 adds [independent company registration](docs/account-onboarding-contract.md) and [public location recovery](docs/public-location-contract.md). The [recovery report](docs/phase-17-2-backend.md) records rollout and acceptance evidence.
 
 ## Technology and repository baseline
