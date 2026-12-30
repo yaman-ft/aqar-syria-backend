@@ -214,6 +214,69 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/v1/advertiser/contact-requests/{contactRequest}/decision": {
+      "post": {
+        "summary": "Record an advertiser contact decision",
+        "parameters": [
+          {
+            "name": "contactRequest",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "decision"
+                ],
+                "properties": {
+                  "decision": {
+                    "enum": [
+                      "approved",
+                      "rejected",
+                      "revoked"
+                    ]
+                  },
+                  "consent": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decision updated"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Marketplace access required"
+          },
+          "404": {
+            "description": "Request or listing unavailable"
+          },
+          "409": {
+            "description": "Invalid decision transition"
+          },
+          "419": {
+            "description": "CSRF check failed"
+          },
+          "422": {
+            "description": "Invalid decision, consent or WhatsApp number"
+          }
+        }
+      }
+    },
     "/api/v1/me/contact-requests": {
       "get": {
         "summary": "List requests sent by the active seeker",

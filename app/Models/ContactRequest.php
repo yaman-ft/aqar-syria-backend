@@ -9,13 +9,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ContactRequest extends Model
 {
-    protected $hidden = ['shared_contact'];
+    protected $hidden = ['shared_contact', 'approved_whatsapp'];
 
     protected function casts(): array
     {
         return [
             'status' => ContactRequestStatus::class,
             'shared_contact' => 'encrypted',
+            'approved_whatsapp' => 'encrypted',
             'consented_at' => 'immutable_datetime',
         ];
     }

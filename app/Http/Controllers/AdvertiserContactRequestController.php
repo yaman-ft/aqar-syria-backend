@@ -7,6 +7,8 @@ use App\Enums\ContactRequestStatus;
 use App\Http\Requests\ContactRequestInput;
 use App\Http\Resources\AdvertiserContactRequestResource;
 use App\Policies\ContactRequestPolicy;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class AdvertiserContactRequestController
 {
@@ -29,6 +31,16 @@ class AdvertiserContactRequestController
         ])->findOrFail($contactRequest);
 
         return new AdvertiserContactRequestResource($contact);
+    }
+
+    public function decision(Request $request, int $contactRequest, ManageContactRequest $action): AdvertiserContactRequestResource
+    {
+        $validated = $request->validate([
+            'decision' => ['required', Rule::in(['approved', 'rejected', 'revoked'])],
+            'consent' => ['exclude_unless:decision,approved', 'required', 'accepted'],
+        ]);
+
+        return new AdvertiserContactRequestResource($action->decide($request->user(), $contactRequest, $validated['decision']));
     }
 
     public function status(ContactRequestInput $request, int $contactRequest, ManageContactRequest $action): AdvertiserContactRequestResource

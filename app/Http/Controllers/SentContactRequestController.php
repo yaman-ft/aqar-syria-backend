@@ -19,8 +19,10 @@ class SentContactRequestController
 
     public function show(ContactRequestInput $request, int $contactRequest): SentContactRequestResource
     {
-        return new SentContactRequestResource(ContactRequest::query()->where('seeker_id', $request->user()->id)
-            ->with(['publicListing', 'statusChanges' => fn ($query) => $query->orderBy('id')])->findOrFail($contactRequest));
+        $contact = ContactRequest::query()->where('seeker_id', $request->user()->id)
+            ->with(['publicListing', 'statusChanges' => fn ($query) => $query->orderBy('id')])->findOrFail($contactRequest);
+
+        return new SentContactRequestResource($contact);
     }
 
     public function store(ContactRequestInput $request, ManageContactRequest $action)

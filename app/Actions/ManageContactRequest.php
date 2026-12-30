@@ -10,6 +10,7 @@ use App\Policies\ContactRequestPolicy;
 use App\Policies\ListingPolicy;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class ManageContactRequest
 {
@@ -27,7 +28,7 @@ class ManageContactRequest
                 || app(ListingPolicy::class)->visibleTo($seeker)->whereKey($listingId)->exists(), 403, 'You cannot contact your own listing.');
 
             $previous = ContactRequest::query()->where('listing_id', $listingId)->where('seeker_id', $seeker->id)->latest('id')->first();
-            abort_if($previous && $previous->status !== ContactRequestStatus::Closed, 409, 'An open contact request already exists.');
+            abort_if($previous && ($previous->status !== ContactRequestStatus::Closed || $previous->decision === 'pending'), 409, 'An open contact request already exists.');
             $delay = max(0, config('contact_requests.reopen_delay_seconds'));
             abort_if($previous && $delay > 0 && $previous->updated_at->addSeconds($delay)->isFuture(), 409, 'Wait before opening another request.');
 
@@ -38,6 +39,7 @@ class ManageContactRequest
                 'recipient_user_id' => $listing->organization_id === null ? $listing->created_by : null,
                 'organization_id' => $listing->organization_id,
                 'message' => $message,
+                'decision' => 'pending',
                 'contact_method' => 'email',
                 'shared_contact' => $seeker->email,
                 'consented_at' => now(),
@@ -49,6 +51,33 @@ class ManageContactRequest
 
             return $contact;
         }, attempts: 3);
+    }
+
+    public function decide(User $actor, int $id, string $decision): ContactRequest
+    {
+        return $this->mutate($actor, $id, function (ContactRequest $contact) use ($actor, $decision): void {
+            $expected = $decision === 'revoked' ? 'approved' : 'pending';
+            abort_unless($contact->decision === $expected, 409, 'That contact decision is unavailable.');
+
+            $fields = ['decision' => $decision];
+            if ($decision === 'revoked') {
+                $fields += ['revoked_at' => now(), 'approved_whatsapp' => null];
+            } else {
+                $fields += ['decided_at' => now(), 'decided_by' => $actor->id];
+            }
+            if ($decision === 'approved') {
+                $listing = Listing::publiclyVisible()->findOrFail($contact->listing_id);
+                $number = preg_replace('/[ ()-]/', '', (string) $listing->contact_whatsapp);
+                if (! preg_match('/^\+[1-9][0-9]{7,14}$/D', $number)) {
+                    throw ValidationException::withMessages([
+                        'decision' => 'The listing needs an international WhatsApp number.',
+                    ]);
+                }
+                $fields['approved_whatsapp'] = substr($number, 1);
+            }
+            $contact->forceFill($fields)->save();
+            RecordMarketplaceNotification::record('contact', $contact->id, $decision);
+        });
     }
 
     public function changeStatus(User $actor, int $id, ContactRequestStatus $status): ContactRequest

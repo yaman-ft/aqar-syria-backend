@@ -12,6 +12,7 @@ use App\Http\Controllers\OrganizationContextController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\OrganizationInvitationController;
 use App\Http\Controllers\OrganizationMemberController;
+use App\Http\Controllers\OrganizationWorkspaceController;
 use App\Http\Controllers\PersonalOwnerController;
 use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\PropertyAssignmentController;
@@ -46,6 +47,7 @@ Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
             Route::prefix('advertiser/contact-requests')->controller(AdvertiserContactRequestController::class)->group(function () {
                 Route::get('/', 'index')->name('contacts.inbox');
                 Route::get('{contactRequest}', 'show');
+                Route::post('{contactRequest}/decision', 'decision');
                 Route::patch('{contactRequest}/status', 'status')->name('contacts.status');
                 Route::post('{contactRequest}/notes', 'note')->name('contacts.notes');
             });
@@ -125,6 +127,15 @@ Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
         ->scopeBindings()->group(function () {
             Route::get('organizations', [OrganizationController::class, 'index']);
             Route::post('organizations', [OrganizationApplicationController::class, 'store'])->middleware(['throttle:organization-application', PrivateResponse::class]);
+            Route::prefix('organizations/{organization}')->middleware(PrivateResponse::class)
+                ->controller(OrganizationWorkspaceController::class)->group(function () {
+                    Route::get('dashboard', 'dashboard');
+                    Route::get('properties', 'properties');
+                    Route::get('listings', 'listings');
+                    Route::get('renewals', 'renewals');
+                    Route::get('verifications', 'verifications');
+                    Route::get('contact-requests', 'contacts');
+                });
             Route::get('organizations/{organization}', [OrganizationController::class, 'show']);
             Route::patch('organizations/{organization}', [OrganizationController::class, 'update']);
             Route::get('organizations/{organization}/members', [OrganizationMemberController::class, 'index']);

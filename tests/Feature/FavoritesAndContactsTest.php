@@ -130,6 +130,7 @@ class FavoritesAndContactsTest extends TestCase
         $this->postJson($path.'/notes', ['body' => 'Private note'])->assertCreated()->assertJsonPath('data.notes.0.body', 'Private note');
         $this->patchJson($path.'/status', ['status' => 'contacted'])->assertOk()
             ->assertJsonPath('data.status_changes.1.actor_id', $this->owner->id);
+        $this->postJson($path.'/decision', ['decision' => 'rejected'])->assertOk();
         $this->patchJson($path.'/status', ['status' => 'closed'])->assertOk();
         $this->patchJson($path.'/status', ['status' => 'contacted'])->assertConflict();
         $this->actingAs($this->seeker)->postJson(self::SENT, $payload)->assertCreated();
@@ -140,6 +141,50 @@ class FavoritesAndContactsTest extends TestCase
             ->assertJsonMissingPath('data.notes')->assertJsonMissingPath('data.shared_contact');
         $this->postJson(self::SENT, $payload)->assertNotFound();
         $this->actingAs($this->owner)->getJson($path)->assertOk();
+    }
+
+    public function test_contact_approval_discloses_only_to_requester_and_can_be_revoked(): void
+    {
+        $listing = $this->listing();
+        $listing->forceFill(['contact_whatsapp' => '+963 999 123 456'])->save();
+        $id = $this->actingAs($this->seeker)->postJson(self::SENT, $this->payload($listing))
+            ->assertCreated()->assertJsonPath('data.decision', 'pending')->json('data.id');
+        $sent = self::SENT.'/'.$id;
+        $decision = self::INBOX.'/'.$id.'/decision';
+        $this->getJson($sent)->assertOk()->assertJsonMissingPath('data.approved_contact');
+        $this->postJson($decision, ['decision' => 'approved', 'consent' => true])->assertNotFound();
+        $this->actingAs($this->owner)->postJson($decision, ['decision' => 'approved'])->assertUnprocessable();
+        $this->postJson($decision, ['decision' => 'approved', 'consent' => true])->assertOk()
+            ->assertJsonMissingPath('data.approved_contact');
+        $this->postJson($decision, ['decision' => 'rejected'])->assertConflict();
+        $this->assertNotSame('963999123456', DB::table('contact_requests')->where('id', $id)->value('approved_whatsapp'));
+        $this->actingAs($this->seeker)->getJson($sent)->assertOk()
+            ->assertJsonPath('data.approved_contact.url', 'https://wa.me/963999123456');
+        $this->getJson(self::SENT)->assertOk()->assertJsonMissingPath('data.0.approved_contact');
+        $this->actingAs($this->owner)->postJson($decision, ['decision' => 'revoked'])->assertOk();
+        $this->actingAs($this->seeker)->getJson($sent)->assertOk()
+            ->assertJsonPath('data.decision', 'revoked')->assertJsonMissingPath('data.approved_contact');
+    }
+
+    public function test_organization_scope_precedes_listing_pagination_and_dashboard_counts(): void
+    {
+        $organization = Organization::create([
+            'created_by' => $this->owner->id, 'slug' => 'workspace-test', 'name_ar' => 'Workspace',
+            'organization_type' => 'agency', 'status' => 'active',
+        ]);
+        $organization->memberships()->create([
+            'user_id' => $this->owner->id, 'membership_status' => 'active',
+        ])->assignRole(AuthorizationRole::CompanyAdmin);
+        $tenantListing = $this->listing($organization);
+        $this->listing();
+        $path = '/api/v1/organizations/'.$organization->id;
+        $this->actingAs($this->owner)->getJson($path.'/listings?per_page=1')
+            ->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $tenantListing->id);
+        $this->getJson($path.'/dashboard')->assertOk()->assertJsonPath('data.total_properties', 1)
+            ->assertJsonPath('data.active_listings', 1)->assertJsonPath('data.active_employees', 0);
+        $this->getJson($path.'/verifications')->assertOk()->assertJsonCount(0, 'data');
+        $this->actingAs($this->seeker)->getJson($path.'/dashboard')->assertNotFound();
+        $this->getJson($path.'/listings')->assertNotFound();
     }
 
     public function test_organization_scope_employee_grant_assignment_and_membership_revocation(): void
