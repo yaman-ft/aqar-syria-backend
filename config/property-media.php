@@ -7,5 +7,5 @@ return [
     'max_pixels' => 16_000_000,
     'display_dimension' => 1920,
     'thumbnail_dimension' => 400,
-    'disk' => 'property-media',
+    'disk' => env('PROPERTY_MEDIA_DISK', 'property-media'),
 ];
